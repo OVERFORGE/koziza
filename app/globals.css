@@ -1,1 +1,66 @@
 @import "tailwindcss";
+
+@theme {
+  --font-pixelatedLarge: pixelatedLarge, "sans-serif";
+  --font-pixelatedSmall: pixelatedSmall, "sans-serif";
+  --color-bbg-pink: #ffbeca;
+  --color-bbg-darkpink: #ff8a80;
+  --color-bbg-darkestpink: #200125;
+}
+
+@font-face {
+  font-family: pixelatedLarge;
+  src: url("./fonts/minecraft.ttf");
+}
+
+@font-face {
+  font-family: pixelatedSmall;
+  src: url("./fonts/Minecraft_small.otf");
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.body {
+  background-color: #ffbeca;
+  width: 100%;
+  overflow-x: hidden;
+  color: #200125;
+  position: relative;
+}
+
+#whole-body {
+  margin-top: 20px;
+  padding: 0px;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+  color: #200125;
+  position: relative;
+  /* z-index: -1; */
+}
+
+#whole-body::before {
+  content: "";
+  height: var(--before-height, 100vh);
+  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-image: url(/images/Koziza_bg.png);
+
+  animation: animate 30s linear infinite;
+  /* z-index: -1; */
+  overflow: hidden;
+}
+@keyframes animate {
+  0% {
+    background-position: 0 0;
+    overflow-x: hidden;
+  }
+  100% {
+    background-position: 0 1080px;
+    overflow-x: hidden;
+  }
+}
