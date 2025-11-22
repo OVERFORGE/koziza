@@ -13,7 +13,7 @@ export const Navbar = () => {
           className="w-full h-auto"
           priority
         />
-        <nav className="hidden md:flex w-full  absolute top-4 left-4 max-w-4/12">
+        <nav className="hidden md:flex w-full  absolute top-4 left-4 ">
           <div className="bg-bbg-darkestpink px-8 py-3 rounded-2xl shadow-lg flex gap-8 text-bbg-darkpink font-medium">
             <Link href="/" className="hover:text-bbg-pink transition">
               Home
