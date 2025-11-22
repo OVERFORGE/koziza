@@ -5,7 +5,8 @@ import { registerUser, loginUser } from "@/controllers/userController";
 export async function POST(req: Request) {
   await connectDB();
 
-  const { action, ...data } = await req.json();
+  const body = await req.json();
+  const { action, ...data } = body;
 
   if (action === "register") {
     const result = await registerUser(data);
