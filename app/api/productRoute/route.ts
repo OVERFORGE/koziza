@@ -13,9 +13,9 @@ export async function GET() {
 export async function POST(req: Request) {
   await connectDB();
 
-  const data = await req.json();
+  const body = await req.json();
 
-  const newProduct = await productModel.create(data);
+  const newProduct = await productModel.create(body);
 
   return NextResponse.json(newProduct);
 }
