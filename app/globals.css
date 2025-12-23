@@ -5,6 +5,7 @@
   --font-pixelatedSmall: pixelatedSmall, "sans-serif";
   --color-bbg-pink: #ffbeca;
   --color-bbg-darkpink: #ff8a80;
+  --color-bbg-darkerpink: #e57373;
   --color-bbg-darkestpink: #200125;
 }
 
@@ -28,6 +29,7 @@ html {
   overflow-x: hidden;
   color: #200125;
   position: relative;
+  padding: 0;
 }
 
 #whole-body {
