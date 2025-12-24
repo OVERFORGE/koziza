@@ -17,9 +17,9 @@ export default function Page() {
           videoLink: [{link:"",videoDescription:""}],subVideoLink:[{}]
         },
         {
-          slug: "Neko Pet Caretaker",
+          slug: "neko-pet-caretaker",
           projectName: "Neko Pet Caretaker",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/neko-pet-caretaker.png",
           smallDescription: "Short description for VR Glitter",
           longDescription:
             "A conceptual 3D Blender design of a cat-shaped robot, built as a gentle caretaker for infant pets. Its delicate form houses a cozy bed with temperature control, flanked by food and water containers. Integrated AI monitors weather, adjusts the climate, refills supplies, and communicates with the owner as needed. The design blends functionality and empathy, imagining a robotic companion that nurtures and protects with thoughtful intelligence.",
@@ -36,7 +36,7 @@ export default function Page() {
         {
           slug: "dancing-apocalypse",
           projectName: "Dancing Apocalypse",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/dancing-apocalypse.png",
           smallDescription: "Short description for Projection",
           longDescription: "On planet 305, slow and sleepy aliens drift through life. Except Sosa, the one hyper creature in a world that moves like syrup. The Blender animation follows Sosa throwing a tiny party, vibing to the “rat meme” dance with chaotic joy, until a grumpy alien hears the noise, investigates, and finally smacks Sosa right out of the frame. A small comedic skit, it embraces meme culture and shows how these digital jokes can be reshaped, reimagined, and brought to life in new, unexpected ways.",
           videoLink: [{link:"https://www.youtube.com/watch?v=VYqHX0bC4Kw",videoDescription:""}],
@@ -66,7 +66,7 @@ export default function Page() {
         {
           slug: "one-eyed-angel",
           projectName: "1-Eyed Angel",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/one-eyed-angel.png",
           smallDescription: "Short description for Projection",
           longDescription: "A 2D Blender environment combines strange objects to create a mischievous, angel-like creature. Repetitive renders are assembled into a stop-motion–style virtual animation, later enhanced with AI frame interpolation. The piece celebrates how randomness and experimentation can spark new forms, showing the limitless reach of imagination when disparate elements come together.",
           videoLink: [{link:"https://www.youtube.com/watch?v=AwZM9e0eLcM",videoDescription:""}],subVideoLink:[{}]
@@ -96,7 +96,7 @@ export default function Page() {
         {
           slug: "triangle-maze",
           projectName: "Triangle Maze",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/triangle-maze.png",
           smallDescription: "",
           longDescription: "An endless stream of generated triangles blooms and collapses in constant motion, overlapping until they form a soft hallucination of shifting geometry. Each shape rises and fades in sync with the music. beats spark new triangles, melodies pull them into motion.As the sound grows livelier, the visuals multiply, surrounding the viewer in a pulse-driven world that feels alive, responsive, and immersive.",
           videoLink: [{link:"https://www.youtube.com/watch?v=Jq0AB93pY4U",videoDescription:""}],subVideoLink:[{}]
@@ -104,7 +104,7 @@ export default function Page() {
         {
           slug: "potato-pasta",
           projectName: "Potato Pasta",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/potato-pasta.png",
           smallDescription: "",
           longDescription: "A stop motion animation of a crocheted potatoe rolls onto a plate, only to notice a string of imperfections. Obsessed, it begins pulling and unraveling itself, eventually destroyeing itself and transforming into something completely different. A pasta filled with meatballs! losing its original identity in the process. Dramatic yet whimsical, the animation explores how fixation on our flaws can lead to self-destruction, turning curiosity about imperfection into a complete ruining of oneself.",
           videoLink: [{link:"https://www.youtube.com/watch?v=GhVNTASkjEg",videoDescription:""}],subVideoLink:[{}]
@@ -134,7 +134,7 @@ export default function Page() {
         {
           slug: "sonic-machine-wonderland",
           projectName: "Sonic Machine Wonderland",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/sonic-machine-wonderland.png",
           smallDescription:
             "",
           longDescription:
@@ -152,7 +152,7 @@ export default function Page() {
         {
           slug: "illusio-room",
           projectName: "Illusio Room",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/illusio-room.png",
           smallDescription: "",
           longDescription: "A white mini-room becomes a shifting canvas for AI-generated worlds. TouchDesigner maps moving imagery onto every surface, turning walls and furniture into a constantly changing environment. Music from Ableton Live drives the transformation, so the room feels alive; listening, reacting, and reshaping itself. The experience draws viewers into an illusion where space dissolves and reappears, showing how digital art can bend reality in beautiful ways.",
           videoLink: [{link:"https://www.youtube.com/watch?v=R28DIH4onUE",videoDescription:""}],subVideoLink:[{}]
@@ -160,14 +160,14 @@ export default function Page() {
         {
           slug: "op-witch",
           projectName: "Overpowered Witch",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/op-witch.png",
           smallDescription: "",
           longDescription: "Three LED screens glow in the dark, each carrying a rough, pixelated fragment of a tale. Together, they follow an over-powerful witch wandering through an echoing cave, chasing a treasure she can almost feel but never fully see. The story splinters across the three panels, inviting viewers to move, listen, and gather the pieces themselves. A 360° soundscape wraps around the room,footsteps, whispers, distant rumble. pulling the audience deeper into her search. Created and projected through TouchDesigner, the installation becomes a small myth told in shifting pixels and circling sound.",
           videoLink: [{link:"https://www.youtube.com/watch?v=HaMYUEGHh5k",videoDescription:""}],subVideoLink:[{}]
         },{
           slug: "appertains",
           projectName: "Appertains",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/appertains.png",
           smallDescription: "Short description for Projection",
           longDescription: "",
           videoLink: [
@@ -179,7 +179,7 @@ export default function Page() {
         {
           slug: "endless-whispers",
           projectName: "Endless Whispers",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/endless-whispers.png",
           smallDescription: "Short description for Projection",
           longDescription: "In this installation, six mouths represent different emotional voices. Their whispers blend and interrupt each other, mirroring how our thoughts often compete for attention. This experience reflects the mental overload many neurodivergent people, especially those with ADHD, deal with daily. Our goal is to give viewers a small, empathetic glimpse into this fast-shifting inner landscape.",
           videoLink: [
