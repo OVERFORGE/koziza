@@ -6,7 +6,7 @@ import {
   removeFromCartApi,
   getCartApi,
 } from "@/lib/api";
-
+import { Product } from "@/types/product";
 interface AppContextType {
   token: string;
   setToken: (v: string) => void;
@@ -19,11 +19,13 @@ interface AppContextType {
   setShowLogin: (v: boolean) => void;
 }
 
+
 export const AppContext = createContext<AppContextType | null>(null);
 
 export function AppContextProvider({ children }: { children: React.ReactNode }) {
+    
   const [token, setToken] = useState("");
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [cartProducts, setCartProducts] = useState<Record<string, number>>({});
   const [showLogin, setShowLogin] = useState(false);
   // ---------- PRODUCTS ----------
@@ -37,7 +39,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     if (savedToken) {
       setToken(savedToken);
       getCartApi(savedToken).then((res) =>
-        setCartProducts(res.data.cartData || {})
+        setCartProducts(res.data.cartData ?? {})
       );
     }
   }, []);

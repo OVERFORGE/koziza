@@ -1,5 +1,7 @@
 import axios from "axios";
-
+import { AuthResponse } from "@/types/auth";
+import { Product } from "@/types/product";
+import { CartResponse } from "@/types/api";
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
 
@@ -13,19 +15,19 @@ export const registerUser = (data: {
   name: string;
   email: string;
   password: string;
-}) => api.post("/api/userRoute", { action: "register", ...data });
+}) => api.post<AuthResponse>("/api/userRoute", { action: "register", ...data });
 
 export const loginUser = (data: {
   email: string;
   password: string;
-}) => api.post("/api/userRoute", { action: "login", ...data });
+}) => api.post<AuthResponse>("/api/userRoute", { action: "login", ...data });
 
 // ---------- PRODUCTS ----------
-export const fetchProducts = () => api.get("/api/productRoute");
+export const fetchProducts = () => api.get<Product[]>("/api/productRoute");
 
 // ---------- CART ----------
 export const addToCartApi = (itemId: string, token: string) =>
-  api.post(
+  api.post<CartResponse>(
     "/api/cartRoute",
     { action: "add", itemId },
     { headers: { token } }
@@ -39,7 +41,7 @@ export const removeFromCartApi = (itemId: string, token: string) =>
   );
 
 export const getCartApi = (token: string) =>
-  api.post(
+  api.post<CartResponse>(
     "/api/cartRoute",
     { action: "get" },
     { headers: { token } }

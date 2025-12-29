@@ -17,7 +17,7 @@ export const Navbar = () => {
   };
   return (
     <header className="absolute top-0 left-0 w-full z-10 bg-transparent">
-      {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <></>}
+      {showLogin ? <LoginPopup  /> : <></>}
       <div className="relative w-full">
         <Image
           src="/images/Koziza_Header.png"

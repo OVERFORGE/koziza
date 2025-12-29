@@ -5,11 +5,12 @@ import { loginUser, registerUser } from "@/lib/api";
 import { AppContext } from "@/context/AppContext";
 
 
-export default function LoginPopup({ onClose }: { onClose: () => void }) {
+export default function LoginPopup() {
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const ctx = useContext(AppContext)!;
 
+  
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
 
