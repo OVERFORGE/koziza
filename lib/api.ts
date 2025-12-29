@@ -1,11 +1,46 @@
-export async function getProducts() {
-  const res = await fetch(`${process.env.FRONTEND_URL}/api/productRoute`, {
-    cache: "no-store",
-  });
+import axios from "axios";
 
-  if (!res.ok) {
-    throw new Error("Failed to fetch products");
-  }
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
 
-  return res.json();
-}
+export const api = axios.create({
+  baseURL: API_BASE,
+  withCredentials: true,
+});
+
+// ---------- AUTH ----------
+export const registerUser = (data: {
+  name: string;
+  email: string;
+  password: string;
+}) => api.post("/api/userRoute", { action: "register", ...data });
+
+export const loginUser = (data: {
+  email: string;
+  password: string;
+}) => api.post("/api/userRoute", { action: "login", ...data });
+
+// ---------- PRODUCTS ----------
+export const fetchProducts = () => api.get("/api/productRoute");
+
+// ---------- CART ----------
+export const addToCartApi = (itemId: string, token: string) =>
+  api.post(
+    "/api/cartRoute",
+    { action: "add", itemId },
+    { headers: { token } }
+  );
+
+export const removeFromCartApi = (itemId: string, token: string) =>
+  api.post(
+    "/api/cartRoute",
+    { action: "remove", itemId },
+    { headers: { token } }
+  );
+
+export const getCartApi = (token: string) =>
+  api.post(
+    "/api/cartRoute",
+    { action: "get" },
+    { headers: { token } }
+  );
