@@ -13,17 +13,23 @@ export default function MyOrdersPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (token) {
-      getUserOrdersApi(token)
-        .then((res) => {
+    const fetchOrders = async () => {
+      if (token) {
+        try {
+          const res = await getUserOrdersApi(token);
           if (res.data.success) {
             setOrders(res.data.data);
           }
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setLoading(false);
+      }
+    };
+    fetchOrders();
   }, [token]);
 
   const getStatusIcon = (status: string) => {

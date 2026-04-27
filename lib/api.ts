@@ -34,7 +34,7 @@ export const addToCartApi = (itemId: string, token: string) =>
   );
 
 export const removeFromCartApi = (itemId: string, token: string) =>
-  api.post(
+  api.post<any>(
     "/api/cartRoute",
     { action: "remove", itemId },
     { headers: { token } }
@@ -49,27 +49,27 @@ export const getCartApi = (token: string) =>
 
 // ---------- ORDERS ----------
 export const placeOrderApi = (data: any, token: string) =>
-  api.post(
+  api.post<any>(
     "/api/orderRoute",
     { action: "place", ...data },
     { headers: { token } }
   );
 
 export const getUserOrdersApi = (token: string) =>
-  api.post(
+  api.post<any>(
     "/api/orderRoute",
     { action: "userOrders" },
     { headers: { token } }
   );
 
 export const getAllOrdersApi = (token: string) =>
-  api.get(
+  api.get<any>(
     "/api/orderRoute",
     { headers: { token } }
   );
 
 export const updateOrderStatusApi = (orderId: string, status: string, token: string) =>
-  api.post(
+  api.post<any>(
     "/api/orderRoute",
     { action: "updateStatus", orderId, status },
     { headers: { token } }
