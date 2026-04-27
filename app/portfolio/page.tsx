@@ -1,233 +1,188 @@
-import Image from "next/image";
+"use client";
+import { WindowBox } from "@/components/WindowBox";
+import { Palette, PlaySquare, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
 
-export default function Page() {
-  const projects = [
-    {
-      categoryName: "3D Art",
-      projectList: [
-        {
-          slug: "rabit-rage",
-          projectName: "Rabit Rage",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription:
-            "Lorem ipsum dolor sit amet consectetur adipisicing elit...",
-          longDescription:
-            "Full long description for Jelly Fish project goes here...",
-          videoLink: [{link:"",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "neko-pet-caretaker",
-          projectName: "Neko Pet Caretaker",
-          projectImage: "/images/neko-pet-caretaker.png",
-          smallDescription: "Short description for VR Glitter",
-          longDescription:
-            "A conceptual 3D Blender design of a cat-shaped robot, built as a gentle caretaker for infant pets. Its delicate form houses a cozy bed with temperature control, flanked by food and water containers. Integrated AI monitors weather, adjusts the climate, refills supplies, and communicates with the owner as needed. The design blends functionality and empathy, imagining a robotic companion that nurtures and protects with thoughtful intelligence.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=hsE8mVQqku8",videoDescription:""}],subVideoLink:[{link:"https://www.youtube.com/shorts/PMrOA6-n1rQ",videoDescription:""}]
-        },
-        {
-          slug: "eye-angel",
-          projectName: "Eye Angel",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "Short description for Projection",
-          longDescription: "Full details about Projection project...",
-          videoLink: [{link:"",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "dancing-apocalypse",
-          projectName: "Dancing Apocalypse",
-          projectImage: "/images/dancing-apocalypse.png",
-          smallDescription: "Short description for Projection",
-          longDescription: "On planet 305, slow and sleepy aliens drift through life. Except Sosa, the one hyper creature in a world that moves like syrup. The Blender animation follows Sosa throwing a tiny party, vibing to the “rat meme” dance with chaotic joy, until a grumpy alien hears the noise, investigates, and finally smacks Sosa right out of the frame. A small comedic skit, it embraces meme culture and shows how these digital jokes can be reshaped, reimagined, and brought to life in new, unexpected ways.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=VYqHX0bC4Kw",videoDescription:""}],
-          subVideoLink:[
-            {link:"https://www.youtube.com/watch?v=ysXOJOdRclM",videoDescription:""},
-            {link:"https://www.youtube.com/watch?v=we8LlKjTET0",videoDescription:""},
-            {link:"https://www.youtube.com/watch?v=S-KuClMs7AI",videoDescription:""},
-            {link:"https://www.youtube.com/watch?v=LDS6X7dK3AY",videoDescription:""},
-            {link:"https://www.youtube.com/watch?v=_yL04hYgUXc",videoDescription:""}]
-        },
-        {
-          slug: "zonut",
-          projectName: "Zonut",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "Short description for Projection",
-          longDescription: "Full details about Projection project...",
-          videoLink: [{link:"",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "3D-nail-rings",
-          projectName: "3D Nail Rings",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "Short description for Projection",
-          longDescription: "A 3D-printed modular nail set, designed like rings with a special socket and replaceable parts to adjust nail length. This project offers a practical solution for the age-old dilemma many women face: balancing long nails with everyday tasks. The nails can be customized for different activities (or removed entirely) combining convenience, style, and flexibility in one wearable system.",
-          videoLink: [{link:"https://www.youtube.com/shorts/BgAdAn-FT2k",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "one-eyed-angel",
-          projectName: "1-Eyed Angel",
-          projectImage: "/images/one-eyed-angel.png",
-          smallDescription: "Short description for Projection",
-          longDescription: "A 2D Blender environment combines strange objects to create a mischievous, angel-like creature. Repetitive renders are assembled into a stop-motion–style virtual animation, later enhanced with AI frame interpolation. The piece celebrates how randomness and experimentation can spark new forms, showing the limitless reach of imagination when disparate elements come together.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=AwZM9e0eLcM",videoDescription:""}],subVideoLink:[{}]
-        },
-      ],
-    },
-    {
-      categoryName: "Video Art",
-      projectList: [
-        
-        {
-          slug: "vr-glitter-world",
-          projectName: "VR Glitter World",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "",
-          longDescription: "",
-          videoLink: [{link:"",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "projection",
-          projectName: "Projection",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "",
-          longDescription: "",
-          videoLink: [{link:"",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "triangle-maze",
-          projectName: "Triangle Maze",
-          projectImage: "/images/triangle-maze.png",
-          smallDescription: "",
-          longDescription: "An endless stream of generated triangles blooms and collapses in constant motion, overlapping until they form a soft hallucination of shifting geometry. Each shape rises and fades in sync with the music. beats spark new triangles, melodies pull them into motion.As the sound grows livelier, the visuals multiply, surrounding the viewer in a pulse-driven world that feels alive, responsive, and immersive.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=Jq0AB93pY4U",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "potato-pasta",
-          projectName: "Potato Pasta",
-          projectImage: "/images/potato-pasta.png",
-          smallDescription: "",
-          longDescription: "A stop motion animation of a crocheted potatoe rolls onto a plate, only to notice a string of imperfections. Obsessed, it begins pulling and unraveling itself, eventually destroyeing itself and transforming into something completely different. A pasta filled with meatballs! losing its original identity in the process. Dramatic yet whimsical, the animation explores how fixation on our flaws can lead to self-destruction, turning curiosity about imperfection into a complete ruining of oneself.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=GhVNTASkjEg",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "baby-fever-dream",
-          projectName: "Baby Fever Dream",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "",
-          longDescription: "A remix of Fairuz’s famous lullaby “Yalla Tnam,” reimagined with new beats and a transformed musical track, showcasing how huge differencemusic it can effect the music vibe.The accompanying animation explores what a baby’s dreams might look like, capturing the vastness of their imagination. Using real-life objects and green screens, the footage is edited in Premiere to craft surreal, fever-dream visuals that float between whimsy and wonder.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=GhVNTASkjEg",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "fps-animation",
-          projectName: "FPS Animation", 
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "",
-          longDescription: "A video filmed in a dark room shows only hands in motion, then manipulated with frame rates to create overlapping, hallucinatory trails. The piece explores how reality can be bent, revealing that videos are just a sequence of still images, moments our eyes alone cannot fully perceive.",
-          videoLink: [{link:"https://www.youtube.com/shorts/kzcq_lk6SD4",videoDescription:""}],subVideoLink:[{}]
-        },
-        
-      ],
-    }, 
-    {
-      categoryName: "Installations",
-      projectList: [
-        {
-          slug: "sonic-machine-wonderland",
-          projectName: "Sonic Machine Wonderland",
-          projectImage: "/images/sonic-machine-wonderland.png",
-          smallDescription:
-            "",
-          longDescription:
-            "Sonic machines powered by DC motors and solenoids inspired by the of amusement park rides (an octopus bounce, a merry-go-round) turning motion into music. Sounds are generated in Ableton, while the physical speed of the machines can be adjusted for interactive play. The installation captures the joy and energy of amusement parks, showing how music and motion are inseparably linked to the thrill of these spaces.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=a5iEZ51vj34",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "thunderstorm",
-          projectName: "Thunderstorm",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "",
-          longDescription: "A cloud-shaped dress where fashion meets technology. Soft, sky-inspired forms hide LEDs wired to an Arduino heart, waiting to come alive. When high-pitched sounds ring out, sensors awaken the light within. flashes of thunder moving through the fabric like storms drifting through clouds. making a wearable sky, shifting with the world around it.",
-          videoLink: [{link:"https://www.youtube.com/shorts/a9rnBkYTPeY",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "illusio-room",
-          projectName: "Illusio Room",
-          projectImage: "/images/illusio-room.png",
-          smallDescription: "",
-          longDescription: "A white mini-room becomes a shifting canvas for AI-generated worlds. TouchDesigner maps moving imagery onto every surface, turning walls and furniture into a constantly changing environment. Music from Ableton Live drives the transformation, so the room feels alive; listening, reacting, and reshaping itself. The experience draws viewers into an illusion where space dissolves and reappears, showing how digital art can bend reality in beautiful ways.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=R28DIH4onUE",videoDescription:""}],subVideoLink:[{}]
-        },
-        {
-          slug: "op-witch",
-          projectName: "Overpowered Witch",
-          projectImage: "/images/op-witch.png",
-          smallDescription: "",
-          longDescription: "Three LED screens glow in the dark, each carrying a rough, pixelated fragment of a tale. Together, they follow an over-powerful witch wandering through an echoing cave, chasing a treasure she can almost feel but never fully see. The story splinters across the three panels, inviting viewers to move, listen, and gather the pieces themselves. A 360° soundscape wraps around the room,footsteps, whispers, distant rumble. pulling the audience deeper into her search. Created and projected through TouchDesigner, the installation becomes a small myth told in shifting pixels and circling sound.",
-          videoLink: [{link:"https://www.youtube.com/watch?v=HaMYUEGHh5k",videoDescription:""}],subVideoLink:[{}]
-        },{
-          slug: "appertains",
-          projectName: "Appertains",
-          projectImage: "/images/appertains.png",
-          smallDescription: "Short description for Projection",
-          longDescription: "",
-          videoLink: [
-            {link:"https://ars.electronica.art/panic/en/view/apparitions-20e38ddb450c81fbb7fad500a4d0e8d8/",videoDescription:""},
-            {link:"https://www.youtube.com/watch?v=98ITpDYFWIM",videoDescription:"A floating cube drifts downward, strikes the ground, and splits open, revealing a small sphere that begins to bounce from its hollow core."},
-            {link:"https://www.youtube.com/watch?v=62EvGglajpU",videoDescription:"A floating sphere spins in air and it spilts to small 'atoms' and pings back into a seamless loop."},
-            {link:"https://www.youtube.com/watch?v=w3Ws-foJujk",videoDescription:"Water is dripping from the ceiling filling into an invisible cube, inside a hallow space."}],subVideoLink:[{}]
-        },
-        {
-          slug: "endless-whispers",
-          projectName: "Endless Whispers",
-          projectImage: "/images/endless-whispers.png",
-          smallDescription: "Short description for Projection",
-          longDescription: "In this installation, six mouths represent different emotional voices. Their whispers blend and interrupt each other, mirroring how our thoughts often compete for attention. This experience reflects the mental overload many neurodivergent people, especially those with ADHD, deal with daily. Our goal is to give viewers a small, empathetic glimpse into this fast-shifting inner landscape.",
-          videoLink: [
-            {link:"https://www.youtube.com/watch?v=EPmMvgA4XE4",videoDescription:""},
-            ],subVideoLink:[{}]
-        },
-      ],
-    },
-  ];
+const projects = [
+  {
+    categoryName: "3D Art",
+    projectList: [
+      {
+        slug: "rabit-rage",
+        projectName: "Rabit Rage",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "Lorem ipsum dolor sit amet consectetur adipisicing elit...",
+      },
+      {
+        slug: "neko-pet-caretaker",
+        projectName: "Neko Pet Caretaker",
+        projectImage: "/images/neko-pet-caretaker.png",
+        smallDescription: "Short description for VR Glitter",
+      },
+      {
+        slug: "eye-angel",
+        projectName: "Eye Angel",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "Short description for Projection",
+      },
+      {
+        slug: "dancing-apocalypse",
+        projectName: "Dancing Apocalypse",
+        projectImage: "/images/dancing-apocalypse.png",
+        smallDescription: "Short description for Projection",
+      },
+      {
+        slug: "zonut",
+        projectName: "Zonut",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "Short description for Projection",
+      },
+      {
+        slug: "3D-nail-rings",
+        projectName: "3D Nail Rings",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "Short description for Projection",
+      },
+      {
+        slug: "one-eyed-angel",
+        projectName: "1-Eyed Angel",
+        projectImage: "/images/one-eyed-angel.png",
+        smallDescription: "Short description for Projection",
+      },
+    ],
+  },
+  {
+    categoryName: "Video Art",
+    projectList: [
+      {
+        slug: "vr-glitter-world",
+        projectName: "VR Glitter World",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "",
+      },
+      {
+        slug: "projection",
+        projectName: "Projection",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "",
+      },
+      {
+        slug: "triangle-maze",
+        projectName: "Triangle Maze",
+        projectImage: "/images/triangle-maze.png",
+        smallDescription: "",
+      },
+      {
+        slug: "potato-pasta",
+        projectName: "Potato Pasta",
+        projectImage: "/images/potato-pasta.png",
+        smallDescription: "",
+      },
+      {
+        slug: "baby-fever-dream",
+        projectName: "Baby Fever Dream",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "",
+      },
+      {
+        slug: "fps-animation",
+        projectName: "FPS Animation",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "",
+      },
+    ],
+  },
+  {
+    categoryName: "Installations",
+    projectList: [
+      {
+        slug: "sonic-machine-wonderland",
+        projectName: "Sonic Machine Wonderland",
+        projectImage: "/images/sonic-machine-wonderland.png",
+        smallDescription: "",
+      },
+      {
+        slug: "thunderstorm",
+        projectName: "Thunderstorm",
+        projectImage: "/images/koziza_hero.png",
+        smallDescription: "",
+      },
+      {
+        slug: "illusio-room",
+        projectName: "Illusio Room",
+        projectImage: "/images/illusio-room.png",
+        smallDescription: "",
+      },
+      {
+        slug: "op-witch",
+        projectName: "Overpowered Witch",
+        projectImage: "/images/op-witch.png",
+        smallDescription: "",
+      },
+      {
+        slug: "appertains",
+        projectName: "Appertains",
+        projectImage: "/images/appertains.png",
+        smallDescription: "Short description for Projection",
+      },
+      {
+        slug: "endless-whispers",
+        projectName: "Endless Whispers",
+        projectImage: "/images/endless-whispers.png",
+        smallDescription: "Short description for Projection",
+      },
+    ],
+  },
+];
 
+export default function PortfolioPage() {
   return (
-    <div className="bg-bbg-pink min-h-screen font-pixelatedSmall">
-      <div className="mx-6 md:mx-25 pt-80">
-        <h1 className="font-pixelatedLarge text-3xl md:text-5xl lg:text-7xl text-center">
-          PORTFOLIO
-        </h1>
+    <div className="space-y-6">
+      <WindowBox title="📁 professional portfolio">
+        <div className="mb-2 pb-4 border-b-2 border-dashed border-[#F4E9E7]">
+          <h3 className="text-lg font-bold text-[#DAADB0] mb-2 flex items-center gap-2">Selected Works <Palette size={18} /></h3>
+          <p className="text-sm text-stone-500 leading-relaxed">
+            A collection of my past commissions, professional work, and collaborations. Click on a project to see full details and videos!
+          </p>
+        </div>
+      </WindowBox>
 
-        {projects.map((category) => (
-          <div key={category.categoryName} className="mt-16">
-            <h2 className="text-2xl md:text-4xl text-bbg-darkestpink font-bold mb-6">
-              {category.categoryName}
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 bg-bbg-darkpink px-4 py-4 rounded-md mb-10">
-              {category.projectList.map((project) => (
-                <Link
-                  key={project.slug}
-                  href={`/portfolio/${project.slug}`}
-                  className="bg-white rounded-xl shadow-md p-4 hover:shadow-xl hover:-translate-y-1 transition cursor-pointer"
-                >
-                  <div className="w-full h-50 bg-gray-200 rounded-lg overflow-hidden relative">
-                    <Image
-                      src={project.projectImage}
-                      alt={project.projectName}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-
-                  <h3 className="mt-4 text-xl font-bold text-bbg-darkestpink">
+      {projects.map((category) => (
+        <WindowBox key={category.categoryName} title={`✨ ${category.categoryName.toLowerCase()}`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {category.projectList.map((project) => (
+              <Link
+                key={project.slug}
+                href={`/portfolio/${project.slug}`}
+                className="group border-2 border-[#F4E9E7] rounded-lg bg-white hover:border-[#C0DBB8] hover:shadow-[4px_4px_0px_#F4E9E7] transition-all flex flex-col h-full overflow-hidden"
+              >
+                <div className="w-full aspect-video bg-[#F4E9E7]/30 border-b-2 border-[#F4E9E7] group-hover:border-[#C0DBB8] transition-colors relative flex items-center justify-center overflow-hidden">
+                  <img
+                    src={project.projectImage}
+                    alt={project.projectName}
+                    className="w-full h-full object-cover group-hover:scale-105 duration-300"
+                  />
+                </div>
+                <div className="p-4 flex-1 flex flex-col">
+                  <h3 className="text-md font-bold text-[#DAADB0] mb-1 group-hover:text-[#C0DBB8] transition-colors">
                     {project.projectName}
                   </h3>
-                </Link>
-              ))}
-            </div>
+                  {project.smallDescription && (
+                    <p className="text-[11px] text-stone-500 leading-relaxed line-clamp-2 mt-2">
+                      {project.smallDescription}
+                    </p>
+                  )}
+                  <div className="mt-auto pt-3 flex justify-end">
+                    <span className="text-[10px] font-bold text-white bg-[#C0DBB8] px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+                      <ImageIcon size={10} /> View Project
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
           </div>
-        ))}
-      </div>
+        </WindowBox>
+      ))}
     </div>
   );
 }

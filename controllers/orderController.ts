@@ -1,5 +1,6 @@
 import orderModel from "@/models/orderModel";
 import userModel from "@/models/userModel";
+import { sendOrderProcessingEmail, sendArtistNotificationEmail, sendOrderStatusUpdateEmail, sendArtistWhatsAppNotification } from "@/lib/notifications";
 
 // ----------------------
 // PLACE ORDER
@@ -12,12 +13,22 @@ export async function placeOrder(data: any) {
     items,
     amount,
     address,
+    status: "Processing"
   });
 
   await newOrder.save();
 
   // Clear cart
   await userModel.findByIdAndUpdate(userId, { cartData: {} });
+
+  const user = await userModel.findById(userId);
+
+  // Send Emails & WhatsApp (Non-blocking)
+  if (user && user.email) {
+    sendOrderProcessingEmail(user.email, newOrder._id.toString(), amount).catch(console.error);
+    sendArtistWhatsAppNotification(newOrder._id.toString(), amount, user.name || address.firstName, user.email).catch(console.error);
+  }
+  sendArtistNotificationEmail(newOrder._id.toString(), amount).catch(console.error);
 
   const successUrl = `${process.env.NEXT_PUBLIC_FRONTEND_URL}/verify?success=true&orderId=${newOrder._id}`;
 
@@ -33,7 +44,7 @@ export async function placeOrder(data: any) {
 export async function userOrders(data: any) {
   const { userId } = data;
 
-  const orders = await orderModel.find({ userId });
+  const orders = await orderModel.find({ userId }).sort({ date: -1 });
 
   return { success: true, data: orders };
 }
@@ -42,7 +53,7 @@ export async function userOrders(data: any) {
 // LIST ALL ORDERS (admin)
 // ----------------------
 export async function listOrders() {
-  const orders = await orderModel.find({});
+  const orders = await orderModel.find({}).sort({ date: -1 });
   return { success: true, data: orders };
 }
 
@@ -52,7 +63,13 @@ export async function listOrders() {
 export async function updateStatus(data: any) {
   const { orderId, status } = data;
 
-  await orderModel.findByIdAndUpdate(orderId, { status });
+  const order = await orderModel.findByIdAndUpdate(orderId, { status });
+  if (order) {
+    const user = await userModel.findById(order.userId);
+    if (user && user.email) {
+      sendOrderStatusUpdateEmail(user.email, orderId, status).catch(console.error);
+    }
+  }
 
   return { success: true, message: "Status Updated" };
 }

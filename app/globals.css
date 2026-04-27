@@ -66,3 +66,22 @@ html {
     overflow-x: hidden;
   }
 }
+
+/* Custom Scrollbar for the new Y2K Theme */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #F4E9E7;
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #DAADB0;
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #C0DBB8;
+}

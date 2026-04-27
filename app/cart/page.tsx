@@ -1,0 +1,272 @@
+"use client";
+import { useContext, useState } from "react";
+import { AppContext } from "@/context/AppContext";
+import { WindowBox } from "@/components/WindowBox";
+import { Trash2, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle, QrCode } from "lucide-react";
+import Link from "next/link";
+import { useToast } from "@/context/ToastContext";
+import { placeOrderApi } from "@/lib/api";
+
+export default function CartPage() {
+  const { cartProducts, products, addToCart, removeFromCart, token, setShowLogin, setToken } = useContext(AppContext)!;
+  const { showToast } = useToast();
+  const [promoCode, setPromoCode] = useState("");
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
+  const [orderComplete, setOrderComplete] = useState(false);
+  const [addressData, setAddressData] = useState({ firstName: "", lastName: "", email: "", phone: "", city: "", state: "", zip: "", country: "" });
+
+  const cartItems = Object.keys(cartProducts).map(id => {
+    const product = products.find(p => p._id === id);
+    return {
+      product,
+      quantity: cartProducts[id]
+    };
+  }).filter(item => item.product && item.quantity > 0);
+
+  const subtotal = cartItems.reduce((acc, item) => acc + (item.product!.price * item.quantity), 0);
+  const cutuTax = subtotal > 0 ? 10 : 0;
+  const total = subtotal + cutuTax;
+
+  if (orderComplete) {
+    return (
+      <div className="max-w-md mx-auto py-20 px-4">
+        <WindowBox title="Order Confirmed! 🌿">
+          <div className="text-center py-10 px-4">
+            <CheckCircle size={64} className="mx-auto text-[#C0DBB8] mb-6" />
+            <h2 className="text-xl font-black text-[#DAADB0] mb-4">Payment Sent & Order Placed! 🎀</h2>
+            <p className="text-sm text-stone-500 font-bold mb-8">
+              We've sent an email confirmation. The artist will verify your Fawran payment and update your order status to Confirmed.
+            </p>
+            <div className="flex flex-col gap-4">
+              <a href="/my-orders" className="bg-[#C0DBB8] text-white px-8 py-3 rounded-full font-black tracking-wide shadow-[3px_3px_0px_#DAADB0] hover:-translate-y-1 transition-all inline-block">
+                Track My Order
+              </a>
+            </div>
+          </div>
+        </WindowBox>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <WindowBox title="🛒 your shopping cart">
+        {cartItems.length === 0 ? (
+          <div className="text-center py-16 flex flex-col items-center">
+            <div className="w-24 h-24 bg-[#F4E9E7] rounded-full flex items-center justify-center text-[#DAADB0] mb-4">
+              <span className="text-4xl">🪴</span>
+            </div>
+            <h3 className="text-xl font-bold text-[#DAADB0] mb-2">Your cart is empty!</h3>
+            <p className="text-sm text-stone-500 mb-6">Looks like you haven't added anything yet.</p>
+            <Link href="/products" className="bg-[#C0DBB8] text-white px-6 py-2.5 rounded-full font-bold shadow-[2px_2px_0px_#DAADB0] hover:translate-y-[1px] hover:shadow-none transition-all text-sm flex items-center gap-2">
+              Browse Shop <ArrowRight size={16} />
+            </Link>
+          </div>
+        ) : showPayment ? (
+          <div className="text-center py-10 flex flex-col items-center bg-white border-2 border-dashed border-[#DAADB0] rounded-xl max-w-lg mx-auto">
+            <h2 className="text-xl font-black text-[#DAADB0] mb-2 flex items-center gap-2"><QrCode size={20} /> Fawran Payment</h2>
+            <p className="text-sm text-stone-500 mb-6">Scan the QR code below or send {total} QR to the Fawran Alias to complete your purchase.</p>
+            
+            <div className="bg-[#F4E9E7]/30 p-4 rounded-lg border-2 border-[#DAADB0] mb-6">
+              <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=FawranPaymentTo+97433377691`} alt="Fawran QR Code" className="w-48 h-48 mx-auto rounded-md shadow-sm bg-white" />
+              <p className="mt-4 font-bold text-[#DAADB0] tracking-widest text-lg">+974 33377691</p>
+              <p className="text-xs font-bold text-stone-400 uppercase mt-1">Fawran Alias / Mobile</p>
+            </div>
+
+            <button onClick={async () => {
+              try {
+                // Formatting cart items for placeOrderApi
+                const items = cartItems.map(item => ({ product: item.product!._id, quantity: item.quantity }));
+                const res = await placeOrderApi({ items, amount: total, address: addressData }, token);
+                if (res.data.success) {
+                  showToast("Payment confirmed! Your order is processing 🎀", "success");
+                  setOrderComplete(true);
+                  // Optional: if you want to reset context without reload, we could clear cart products here.
+                } else {
+                  showToast(res.data.message || "Failed to place order", "error");
+                }
+              } catch(e: any) {
+                console.error(e);
+                showToast("Failed to place order. Check network.", "error");
+              }
+            }} className="w-full max-w-xs bg-[#C0DBB8] text-white py-3 rounded-lg font-bold shadow-[4px_4px_0px_#DAADB0] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#DAADB0] transition-all flex items-center justify-center gap-2 uppercase tracking-wide text-sm">
+              Confirm Payment Sent <CheckCircle size={16} />
+            </button>
+            <button onClick={() => setShowPayment(false)} className="mt-4 text-xs font-bold text-stone-400 hover:text-stone-600">Cancel & Go Back</button>
+          </div>
+        ) : (
+          <div className="flex flex-col lg:flex-row gap-8">
+            {/* Main Area: Cart Table or Checkout Form */}
+            <div className="flex-1 overflow-x-auto">
+              {showCheckout ? (
+                <div className="bg-white border-2 border-dashed border-[#DAADB0] rounded-xl p-6">
+                  <button onClick={() => setShowCheckout(false)} className="flex items-center gap-1 text-xs font-bold text-[#DAADB0] hover:text-[#C0DBB8] mb-6 transition-colors">
+                    <ArrowLeft size={14} /> Back to Cart
+                  </button>
+                  <h2 className="text-xl font-black text-[#DAADB0] mb-4">Customer Information</h2>
+                  
+                  <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setShowPayment(true); }}>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">First Name</label>
+                        <input required type="text" onChange={(e) => setAddressData({...addressData, firstName: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Last Name</label>
+                        <input required type="text" onChange={(e) => setAddressData({...addressData, lastName: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Email Address</label>
+                      <input required type="email" onChange={(e) => setAddressData({...addressData, email: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Phone</label>
+                      <input required type="tel" onChange={(e) => setAddressData({...addressData, phone: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">City</label>
+                        <input required type="text" onChange={(e) => setAddressData({...addressData, city: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">State</label>
+                        <input required type="text" onChange={(e) => setAddressData({...addressData, state: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Zip code</label>
+                        <input required type="text" onChange={(e) => setAddressData({...addressData, zip: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Country</label>
+                        <input required type="text" onChange={(e) => setAddressData({...addressData, country: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t-2 border-dashed border-[#F4E9E7]">
+                      <p className="text-xs text-stone-500 italic mb-4">
+                        Note: The customers are suppose to collect the product from the location provided in the order confirmation mail.
+                      </p>
+                      <button type="submit" className="w-full bg-[#DAADB0] text-white py-3 rounded-lg font-bold shadow-[4px_4px_0px_#C0DBB8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#C0DBB8] transition-all flex items-center justify-center gap-2 uppercase tracking-wide text-sm">
+                        Proceed to Payment <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b-2 border-dashed border-[#F4E9E7]">
+                    <th className="py-3 px-2 text-xs font-bold text-[#DAADB0] uppercase tracking-wider">Item</th>
+                    <th className="py-3 px-2 text-xs font-bold text-[#DAADB0] uppercase tracking-wider">Title</th>
+                    <th className="py-3 px-2 text-xs font-bold text-[#DAADB0] uppercase tracking-wider text-center">Price</th>
+                    <th className="py-3 px-2 text-xs font-bold text-[#DAADB0] uppercase tracking-wider text-center">Qty</th>
+                    <th className="py-3 px-2 text-xs font-bold text-[#DAADB0] uppercase tracking-wider text-center">Total</th>
+                    <th className="py-3 px-2 text-xs font-bold text-[#DAADB0] uppercase tracking-wider text-center">Remove</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cartItems.map((item, idx) => (
+                    <tr key={idx} className="border-b border-dashed border-stone-100 hover:bg-[#F4E9E7]/30 transition-colors">
+                      <td className="py-4 px-2">
+                        <div className="w-16 h-16 bg-white rounded-md border border-[#F4E9E7] overflow-hidden flex items-center justify-center">
+                          <img src={item.product!.image} alt={item.product!.name} className="w-full h-full object-cover" />
+                        </div>
+                      </td>
+                      <td className="py-4 px-2">
+                        <Link href={`/products/${item.product!._id}`} className="font-bold text-stone-600 hover:text-[#DAADB0] transition-colors text-sm">
+                          {item.product!.name}
+                        </Link>
+                      </td>
+                      <td className="py-4 px-2 text-center text-sm font-medium text-stone-500">QR {item.product!.price}</td>
+                      <td className="py-4 px-2 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button onClick={() => removeFromCart(item.product!._id)} className="w-6 h-6 rounded-md bg-[#F4E9E7] text-[#DAADB0] flex items-center justify-center hover:bg-[#DAADB0] hover:text-white transition-colors">
+                            <Minus size={12} />
+                          </button>
+                          <span className="text-sm font-bold w-4 text-center">{item.quantity}</span>
+                          <button onClick={() => addToCart(item.product!._id)} className="w-6 h-6 rounded-md bg-[#F4E9E7] text-[#DAADB0] flex items-center justify-center hover:bg-[#C0DBB8] hover:text-white transition-colors">
+                            <Plus size={12} />
+                          </button>
+                        </div>
+                      </td>
+                      <td className="py-4 px-2 text-center text-sm font-black text-[#DAADB0]">QR {item.product!.price * item.quantity}</td>
+                      <td className="py-4 px-2 text-center">
+                        <button onClick={() => {
+                          const qty = item.quantity;
+                          for(let i=0; i<qty; i++) removeFromCart(item.product!._id);
+                        }} className="text-red-300 hover:text-red-500 transition-colors p-2">
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              )}
+            </div>
+
+            {/* Totals Section */}
+            <div className="w-full lg:w-80 space-y-6">
+              <div className="bg-[#F4E9E7]/50 rounded-xl p-5 border border-[#DAADB0]">
+                <h3 className="font-bold text-lg text-[#DAADB0] mb-4 border-b-2 border-dashed border-[#DAADB0] pb-2">Cart Totals</h3>
+                
+                <div className="space-y-3 mb-4">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-stone-500 font-medium">Subtotal</span>
+                    <span className="font-bold text-stone-600">QR {subtotal}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-stone-500 font-medium">Cutu's Cuteness Tax</span>
+                    <span className="font-bold text-stone-600">QR {cutuTax}</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-between text-lg border-t-2 border-dashed border-[#DAADB0] pt-4 mb-6">
+                  <span className="font-black text-[#DAADB0]">Total</span>
+                  <span className="font-black text-[#C0DBB8]">QR {total}</span>
+                </div>
+
+                {!showCheckout && (
+                  <button onClick={() => {
+                    if (!token) {
+                      showToast("Please login to proceed to checkout 🎀", "info");
+                      setShowLogin(true);
+                      return;
+                    }
+                    setShowCheckout(true);
+                  }} className="w-full bg-[#C0DBB8] text-white py-3 rounded-lg font-bold shadow-[4px_4px_0px_#DAADB0] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#DAADB0] transition-all flex items-center justify-center gap-2 uppercase tracking-wide text-sm">
+                    Proceed to Checkout <ArrowRight size={16} />
+                  </button>
+                )}
+              </div>
+
+              <div className="bg-white rounded-xl p-4 border border-dashed border-[#F4E9E7]">
+                <p className="text-xs font-bold text-stone-500 mb-2">If you have a promo code, Enter it here</p>
+                <div className="flex gap-2">
+                  <input 
+                    type="text" 
+                    placeholder="Promo Code" 
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value)}
+                    className="flex-1 bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2 rounded-md text-sm text-stone-600 transition-colors"
+                  />
+                  <button className="bg-stone-800 text-white px-4 py-2 rounded-md text-xs font-bold hover:bg-stone-700 transition-colors">
+                    Submit
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </WindowBox>
+    </div>
+  );
+}

@@ -46,3 +46,31 @@ export const getCartApi = (token: string) =>
     { action: "get" },
     { headers: { token } }
   );
+
+// ---------- ORDERS ----------
+export const placeOrderApi = (data: any, token: string) =>
+  api.post(
+    "/api/orderRoute",
+    { action: "place", ...data },
+    { headers: { token } }
+  );
+
+export const getUserOrdersApi = (token: string) =>
+  api.post(
+    "/api/orderRoute",
+    { action: "userOrders" },
+    { headers: { token } }
+  );
+
+export const getAllOrdersApi = (token: string) =>
+  api.get(
+    "/api/orderRoute",
+    { headers: { token } }
+  );
+
+export const updateOrderStatusApi = (orderId: string, status: string, token: string) =>
+  api.post(
+    "/api/orderRoute",
+    { action: "updateStatus", orderId, status },
+    { headers: { token } }
+  );

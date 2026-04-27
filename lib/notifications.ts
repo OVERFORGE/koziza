@@ -1,0 +1,110 @@
+import nodemailer from 'nodemailer';
+
+// Configure this with a real Gmail account and an App Password
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER, 
+    pass: process.env.EMAIL_PASS, 
+  },
+});
+
+export const sendOrderProcessingEmail = async (userEmail: string, orderId: string, amount: number) => {
+  try {
+    const mailOptions = {
+      from: `"Koziza Store" <${process.env.EMAIL_USER}>`,
+      to: userEmail,
+      subject: 'Order Received & Processing! 🎀',
+      html: `
+        <div style="font-family: 'Courier New', monospace; max-width: 600px; margin: 0 auto; color: #57534e; text-align: center; background-color: #ffffff; padding: 40px; border: 2px dashed #DAADB0; border-radius: 20px;">
+          <div style="background-color: #F4E9E7; border-radius: 50%; width: 80px; height: 80px; line-height: 80px; font-size: 40px; margin: 0 auto 20px auto;">🪴</div>
+          <h2 style="color: #DAADB0; font-weight: 900; letter-spacing: 1px; font-size: 24px;">Thank you for your order! 🍓</h2>
+          <p style="font-size: 16px; font-weight: bold; margin-bottom: 30px;">Your order <span style="background-color: #C0DBB8; color: white; padding: 2px 8px; border-radius: 10px;">#${orderId.slice(-6)}</span> for <span style="color: #DAADB0;">${amount} QR</span> has been received and is currently processing.</p>
+          <div style="background-color: #F4E9E7; padding: 20px; border-radius: 15px; text-align: left; margin-bottom: 30px;">
+            <p style="margin: 0; font-size: 14px; font-weight: bold; color: #78716c;">
+              We are verifying your Fawran payment. You will receive another email once your payment is confirmed and your cute items are ready to ship!
+            </p>
+          </div>
+          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 🌿</span></p>
+        </div>
+      `,
+    };
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error("Failed to send processing email:", error);
+  }
+};
+
+export const sendArtistNotificationEmail = async (orderId: string, amount: number) => {
+  try {
+    const artistEmail = process.env.ARTIST_EMAIL || process.env.EMAIL_USER;
+    const mailOptions = {
+      from: `"Koziza System" <${process.env.EMAIL_USER}>`,
+      to: artistEmail,
+      subject: `🚨 NEW ORDER: #${orderId.slice(-6)}`,
+      html: `
+        <div style="font-family: 'Courier New', monospace; max-width: 600px; margin: 0 auto; color: #57534e; background-color: #ffffff; padding: 30px; border: 2px solid #C0DBB8; border-radius: 20px;">
+          <h2 style="color: #C0DBB8; font-weight: 900;">New Order Received! 💰</h2>
+          <p>Order ID: <b>#${orderId}</b></p>
+          <p>Amount: <b style="color: #DAADB0;">${amount} QR</b></p>
+          <p style="background-color: #F4E9E7; padding: 15px; border-radius: 10px; font-weight: bold;">Please check your Fawran app (+974 33377691) to verify receipt of payment.</p>
+          <p>Then, login to the <a href="${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3000'}/admin" style="color: #DAADB0;">Admin Dashboard</a> to Confirm the order.</p>
+        </div>
+      `,
+    };
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error("Failed to send artist notification:", error);
+  }
+};
+
+export const sendOrderStatusUpdateEmail = async (userEmail: string, orderId: string, status: string) => {
+  try {
+    const mailOptions = {
+      from: `"Koziza Store" <${process.env.EMAIL_USER}>`,
+      to: userEmail,
+      subject: `Order Update: ${status} 💌`,
+      html: `
+        <div style="font-family: 'Courier New', monospace; max-width: 600px; margin: 0 auto; color: #57534e; text-align: center; background-color: #ffffff; padding: 40px; border: 2px dashed #DAADB0; border-radius: 20px;">
+          <div style="background-color: #F4E9E7; border-radius: 50%; width: 80px; height: 80px; line-height: 80px; font-size: 40px; margin: 0 auto 20px auto;">💌</div>
+          <h2 style="color: #DAADB0; font-weight: 900; letter-spacing: 1px; font-size: 24px;">Order Status Update 🪴</h2>
+          <p style="font-size: 16px; font-weight: bold; margin-bottom: 20px;">The status of your order <b>#${orderId.slice(-6)}</b> has been updated!</p>
+          <div style="background-color: #C0DBB8; color: white; display: inline-block; padding: 15px 30px; border-radius: 30px; font-weight: 900; font-size: 20px; letter-spacing: 2px; text-transform: uppercase; box-shadow: 4px 4px 0px #DAADB0;">
+            ${status}
+          </div>
+          <p style="margin-top: 40px; font-weight: bold; color: #78716c;">Thank you for shopping with us!</p>
+          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 🌿</span></p>
+        </div>
+      `,
+    };
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error("Failed to send status update email:", error);
+  }
+};
+
+export const sendArtistWhatsAppNotification = async (orderId: string, amount: number, username: string, userEmail: string) => {
+  try {
+    const callMeBotApiKey = process.env.CALLMEBOT_API_KEY;
+    const artistNumber = process.env.ARTIST_WHATSAPP_NUMBER || '+97433377691';
+
+    if (!callMeBotApiKey) {
+      console.warn("⚠️ CALLMEBOT_API_KEY missing in .env! Skipping WhatsApp notification.");
+      return;
+    }
+
+    const message = `🚨 *NEW KOZIZA ORDER*\n\n*Order ID:* #${orderId.slice(-6)}\n*Amount:* ${amount} QR\n*Buyer:* ${username}\n*Email:* ${userEmail}\n\nPlease check your Fawran app to verify payment and update the status in the Admin Dashboard!`;
+
+    // Using CallMeBot Free API
+    const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(artistNumber)}&text=${encodeURIComponent(message)}&apikey=${callMeBotApiKey}`;
+    
+    const response = await fetch(url);
+    if (!response.ok) {
+        console.error("CallMeBot error:", await response.text());
+    } else {
+        console.log("WhatsApp notification sent via CallMeBot!");
+    }
+  } catch (error) {
+    console.error("Failed to send WhatsApp notification via CallMeBot:", error);
+  }
+};

@@ -30,7 +30,9 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
   const [showLogin, setShowLogin] = useState(false);
   // ---------- PRODUCTS ----------
   useEffect(() => {
-    fetchProducts().then((res) => setProducts(res.data));
+    fetchProducts()
+      .then((res) => setProducts(res.data))
+      .catch((err) => console.error("Failed to fetch products:", err));
   }, []);
 
   // ---------- LOAD CART ----------
@@ -38,9 +40,16 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     const savedToken = localStorage.getItem("token");
     if (savedToken) {
       setToken(savedToken);
-      getCartApi(savedToken).then((res) =>
-        setCartProducts(res.data.cartData ?? {})
-      );
+      getCartApi(savedToken)
+        .then((res) => setCartProducts(res.data.cartData ?? {}))
+        .catch((err) => {
+          console.error("Failed to load cart:", err);
+          // If token is invalid/expired, remove it
+          if (err.response?.status === 401 || err.response?.status === 403) {
+            localStorage.removeItem("token");
+            setToken("");
+          }
+        });
     }
   }, []);
 
