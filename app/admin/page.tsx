@@ -33,12 +33,12 @@ export default function AdminDashboard() {
       const prodRes = await fetchProducts();
       setProducts(prodRes.data || []);
       
-      const catRes = await axios.get("/api/categoryRoute");
+      const catRes = await axios.get<any>("/api/categoryRoute");
       if (catRes.data.success) {
         setCategories(catRes.data.data);
       }
       
-      const gbRes = await axios.get("/api/guestbookRoute");
+      const gbRes = await axios.get<any>("/api/guestbookRoute");
       if (gbRes.data.success) {
         setGuestbookEntries(gbRes.data.data);
       }

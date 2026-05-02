@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       images: uploadedImages, // all images
       category,
       date: Date.now(),
-    });
+    } as any);
 
     return NextResponse.json({
       success: true,

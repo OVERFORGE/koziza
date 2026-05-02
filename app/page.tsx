@@ -26,7 +26,7 @@ export default function Home() {
 
   const fetchGuestbook = async () => {
     try {
-      const res = await axios.get("/api/guestbookRoute");
+      const res = await axios.get<any>("/api/guestbookRoute");
       if (res.data.success) {
         setGbEntries(res.data.data);
       }
@@ -44,7 +44,7 @@ export default function Home() {
     if (!gbName || !gbMessage) return;
     setGbLoading(true);
     try {
-      const res = await axios.post("/api/guestbookRoute", { name: gbName, message: gbMessage });
+      const res = await axios.post<any>("/api/guestbookRoute", { name: gbName, message: gbMessage });
       if (res.data.success) {
         setGbName("");
         setGbMessage("");
