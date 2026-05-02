@@ -98,17 +98,17 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                     <img src="/images/koziza_hero.png" alt="" />
                   </div>
                   <h2 className="text-2xl font-black text-[#DAADB0]">koziza</h2>
-                  <p className="italic text-xs text-stone-400 mb-3 font-medium">"pixel princess & webmaiden"</p>
+                  <p className="italic text-xs text-stone-400 mb-3 font-medium">"Digital & Traditional Artist"</p>
                   <div className="w-full h-px bg-gradient-to-r from-transparent via-[#DAADB0] to-transparent my-2"></div>
                   <p className="text-sm text-stone-500 leading-relaxed px-2">
-                    Hello everyone ♡ I make cute, earthy things for cozy souls.
+                    Hello everyone ♡ I exist and do art.
                   </p>
                   
                   <div className="mt-5 w-full bg-white p-3 rounded-lg text-[11px] text-left border border-[#F4E9E7] shadow-sm space-y-2">
                     {[
-                      { label: "Status", val: "Updating theme! 🌿" },
-                      { label: "Mood", val: "Cozy & Productive ☕" },
-                      { label: "Location", val: "Dreamland 🌐" }
+                      { label: "Status", val: "Active 🌿" },
+                      { label: "Mood", val: "Chiling ☕" },
+                      { label: "Location", val: " 🌐" }
                     ].map((stat, idx) => (
                       <p key={idx} className="flex justify-between border-b border-dashed border-stone-50 pb-1 last:border-0">
                         <b className="text-[#DAADB0]">{stat.label}:</b> <span className="text-stone-500">{stat.val}</span>
@@ -152,7 +152,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   {[
                     { icon: Camera, label: "Insta", href: "https://www.instagram.com/_koziza/" },
                     { icon: MessageSquare, label: "Twitter", href: "#" },
-                    { icon: PlaySquare, label: "YouTube", href: "#" },
+                    { icon: PlaySquare, label: "YouTube", href: "https://www.youtube.com/@koziza/" },
                     { icon: LinkIcon, label: "Ko-fi", href: "#" },
                   ].map((soc, i) => (
                     <a key={i} href={soc.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 bg-white text-[#DAADB0] rounded-lg transition-all border border-[#F4E9E7] hover:border-[#DAADB0] shadow-sm text-xs font-bold hover:bg-[#F4E9E7]">

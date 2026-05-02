@@ -38,6 +38,21 @@ export async function POST(req: Request) {
     });
   }
 
+  async function uploadToCloudinary(file: File): Promise<string> {
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    return new Promise((resolve, reject) => {
+      const upload = cloudinary.uploader.upload_stream(
+        { folder: "koziza" },
+        (err, result) => {
+          if (err) reject(err);
+          else resolve((result as any).secure_url);
+        }
+      );
+      upload.end(buffer);
+    });
+  }
+
   // ======================
   // ADD PRODUCT
   // ======================
@@ -47,42 +62,28 @@ export async function POST(req: Request) {
     const description = form.get("description");
     const category = form.get("category");
 
-    const file = form.get("image") as File;
-
-    if (!name || !price || !description || !category || !file) {
-      return NextResponse.json({
-        success: false,
-        message: "All fields required",
-      });
+    let uploadedImages: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const file = form.get(`image${i}`) as File | null;
+      if (file && file.size > 0) {
+        const url = await uploadToCloudinary(file);
+        uploadedImages.push(url);
+      }
     }
 
-    // Upload to Cloudinary
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    const uploadRes = await cloudinary.uploader.upload_stream(
-      { resource_type: "image" },
-      (error, result) => {}
-    );
-
-    const imageUpload = await new Promise((resolve, reject) => {
-      const upload = cloudinary.uploader.upload_stream(
-        { folder: "koziza" },
-        (err, result) => {
-          if (err) reject(err);
-          else resolve(result);
-        }
-      );
-      upload.end(buffer);
-    });
-
-    const imageUrl = (imageUpload as any).secure_url;
+    if (!name || !price || !description || !category || uploadedImages.length === 0) {
+      return NextResponse.json({
+        success: false,
+        message: "All fields and at least one image are required",
+      });
+    }
 
     await productModel.create({
       name,
       price,
       description,
-      image: imageUrl,
+      image: uploadedImages[0], // primary thumbnail
+      images: uploadedImages, // all images
       category,
       date: Date.now(),
     });
@@ -111,22 +112,13 @@ export async function POST(req: Request) {
     const description = form.get("description");
     const category = form.get("category");
 
-    const file = form.get("image") as File;
-
-    let imageUrl = null;
-
-    if (file && typeof file !== "string") {
-      const buffer = Buffer.from(await file.arrayBuffer());
-
-      const uploaded: any = await new Promise((resolve, reject) => {
-        const upload = cloudinary.uploader.upload_stream(
-          { folder: "koziza" },
-          (err, result) => (err ? reject(err) : resolve(result))
-        );
-        upload.end(buffer);
-      });
-
-      imageUrl = uploaded.secure_url;
+    let uploadedImages: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const file = form.get(`image${i}`) as File | null;
+      if (file && file.size > 0 && typeof file !== "string") {
+        const url = await uploadToCloudinary(file);
+        uploadedImages.push(url);
+      }
     }
 
     const updateData: any = {
@@ -137,7 +129,10 @@ export async function POST(req: Request) {
       date: Date.now(),
     };
 
-    if (imageUrl) updateData.image = imageUrl;
+    if (uploadedImages.length > 0) {
+      updateData.image = uploadedImages[0];
+      updateData.images = uploadedImages;
+    }
 
     await productModel.findByIdAndUpdate(id, updateData);
 

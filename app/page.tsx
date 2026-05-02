@@ -29,13 +29,13 @@ export default function Home() {
       {/* Welcome Section */}
       <WindowBox title="🌿 welcome to my world">
         <div className="flex flex-col md:flex-row gap-6 items-center bg-white p-4 border border-[#F4E9E7] rounded-lg">
-          <div className="w-24 h-24 bg-[#F4E9E7] rounded-full border-4 border-[#C0DBB8] flex items-center justify-center text-[#DAADB0]">
-            <img src="/images/koziza_userIcon.png" alt="" />
+          <div className="w-24 h-24 bg-[#F4E9E7] rounded-full  flex items-center justify-center text-[#DAADB0]">
+            <img src="/images/cruiso.png" alt="" />
           </div>
           <div className="flex-1 text-center md:text-left">
             <h3 className="text-xl font-bold text-[#DAADB0] mb-2">Hello there, traveler!</h3>
             <p className="text-sm text-stone-500 leading-relaxed">
-              You've stumbled upon my personal corner of the internet. Here you can find my art, read my thoughts, and purchase some of my handmade creations. Feel free to stay as long as you'd like, and don't forget to sign the guestbook (or just send me a message)!
+              Welcome to my creative space. I’m a passionate digital and traditional artist creating work inspired by my own ideas and style. This site is both my portfolio and shop! you can take a look at my work, purchase my art, or request a custom commission! Thanks for being here. 
             </p>
           </div>
         </div>

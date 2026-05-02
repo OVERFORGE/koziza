@@ -6,13 +6,17 @@ const productSchema = new mongoose.Schema(
     price: { type: Number, required: true },
     description: { type: String, required: true },
     image: { type: String, required: true },
+    images: { type: [String], default: [] },
     category: { type: String, required: true },
     date: { type: Date, default: Date.now },
   },
   { minimize: false }
 );
 
-const productModel =
-  mongoose.models.product || mongoose.model("product", productSchema);
+if (mongoose.models.product) {
+  delete mongoose.models.product;
+}
+
+const productModel = mongoose.model("product", productSchema);
 
 export default productModel;
