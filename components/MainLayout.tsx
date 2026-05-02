@@ -1,6 +1,6 @@
 "use client";
-import React, { useContext } from 'react';
-import { Heart, ShoppingBag, Palette, MessageCircle, PenTool, BookOpen, Flower, User, Leaf, Sparkles, Camera, MessageSquare, PlaySquare, Link as LinkIcon } from 'lucide-react';
+import React, { useContext, useState, useRef, useEffect } from 'react';
+import { Heart, ShoppingBag, Palette, MessageCircle, PenTool, BookOpen, Flower, User, Leaf, Sparkles, Camera, MessageSquare, PlaySquare, Link as LinkIcon, Play, Pause, Music } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserWidget } from './UserWidget';
@@ -8,10 +8,147 @@ import { WindowBox } from './WindowBox';
 import LoginPopup from './LoginPopup';
 import { AppContext } from '@/context/AppContext';
 
+const formatTime = (time: number) => {
+  if (isNaN(time)) return "0:00";
+  const minutes = Math.floor(time / 60);
+  const seconds = Math.floor(time % 60);
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+};
+
+const AdvancedAudioPlayer = ({ songName, src, coverImg }: { songName: string, src: string, coverImg?: string }) => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  const togglePlay = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (audioRef.current) {
+      setCurrentTime(audioRef.current.currentTime);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (audioRef.current && !isNaN(audioRef.current.duration)) {
+      setDuration(audioRef.current.duration);
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newTime = Number(e.target.value);
+    if (audioRef.current) {
+      audioRef.current.currentTime = newTime;
+      setCurrentTime(newTime);
+    }
+  };
+
+  useEffect(() => {
+    let animationFrameId: number;
+
+    const updateProgress = () => {
+      if (audioRef.current && isPlaying) {
+        setCurrentTime(audioRef.current.currentTime);
+      }
+      animationFrameId = requestAnimationFrame(updateProgress);
+    };
+
+    if (isPlaying) {
+      animationFrameId = requestAnimationFrame(updateProgress);
+    }
+
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [isPlaying]);
+
+  const progressPercentage = duration > 0 ? (currentTime / duration) * 100 : 0;
+
+  return (
+    <div className="bg-white border-2 border-[#F4E9E7] p-5 rounded-3xl flex items-center gap-5 shadow-sm w-full group hover:border-[#DAADB0] transition-colors relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-0 right-0 w-24 h-24 bg-[#F4E9E7]/30 rounded-bl-[100px] -z-10 pointer-events-none group-hover:bg-[#DAADB0]/10 transition-colors"></div>
+      
+      <audio 
+        ref={audioRef} 
+        src={src} 
+        onEnded={() => setIsPlaying(false)}
+        onLoadedMetadata={handleLoadedMetadata}
+        onLoadedData={handleLoadedMetadata}
+        onCanPlay={handleLoadedMetadata}
+        onDurationChange={handleLoadedMetadata}
+      />
+      
+      {/* Song Cover */}
+      <div className={`w-16 h-16 flex-shrink-0 rounded-full border-[3px] border-dashed ${isPlaying ? 'border-[#C0DBB8] animate-[spin_4s_linear_infinite]' : 'border-[#DAADB0]'} overflow-hidden relative shadow-sm`}>
+        <img src={"/images/silly_cat.jpeg"} alt="Song Cover" className="w-full h-full object-cover" />
+        {/* Vinyl inner circle */}
+        <div className="absolute inset-0 m-auto w-3 h-3 bg-white rounded-full border border-stone-200"></div>
+      </div>
+
+      {/* Progress & Controls */}
+      <div className="flex-1 flex flex-col justify-center min-w-0 pr-2">
+        <div className="flex justify-between items-end mb-1">
+          <span className="text-xs font-bold text-[#DAADB0] truncate pr-2 flex items-center gap-1">
+            {songName} {isPlaying && <Music size={10} className="animate-pulse text-[#C0DBB8]" />}
+          </span>
+          <button 
+            onClick={togglePlay} 
+            className="text-white bg-[#DAADB0] hover:bg-[#C0DBB8] transition-colors w-9 h-9 flex items-center justify-center rounded-full shadow-[2px_2px_0px_#F4E9E7] active:translate-y-[1px] active:shadow-none flex-shrink-0"
+          >
+            {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="ml-[2px]" />}
+          </button>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <span className="text-[9px] font-black text-stone-400 w-6 text-right flex-shrink-0">{formatTime(currentTime)}</span>
+          <div className="relative flex-1 h-6 flex items-center group/slider min-w-0">
+            <input 
+              type="range" 
+              min={0} 
+              max={duration || 100} 
+              value={currentTime} 
+              onChange={handleSeek}
+              className="absolute inset-0 w-full opacity-0 cursor-pointer z-10"
+            />
+            {/* Wavy tracks wrapper to prevent overflowing on the right */}
+            <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-4 overflow-hidden pointer-events-none">
+              {/* Background */}
+              <div 
+                className="w-full h-full bg-repeat-x"
+                style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 5 Q 5 0, 10 5 T 20 5' fill='none' stroke='%23F4E9E7' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`, backgroundSize: '20px 10px' }}
+              ></div>
+              {/* Fill */}
+              <div 
+                className="absolute left-0 top-0 h-full bg-repeat-x transition-all duration-75 ease-linear" 
+                style={{ width: `${progressPercentage}%`, backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 5 Q 5 0, 10 5 T 20 5' fill='none' stroke='%23DAADB0' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`, backgroundSize: '20px 10px' }}
+              ></div>
+            </div>
+
+            {/* Thumb indicator */}
+            <div 
+              className="absolute h-4 w-4 bg-[#C0DBB8] rounded-full border-2 border-white shadow-sm pointer-events-none transition-transform group-hover/slider:scale-125 z-20"
+              style={{ left: `calc(${progressPercentage}% - 8px)` }}
+            ></div>
+          </div>
+          <span className="text-[9px] font-black text-stone-400 w-6 flex-shrink-0">{formatTime(duration)}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const INTERESTS = {
-  "General": "drawing ♡ coding ✧ web design ✧ making cute things ♡ sleeping zZz",
-  "Aesthetics": "pastel, y2k, soft girl, retro web, magical girl",
-  "Tools": "procreate, clip studio paint, yarn & hook, html/css",
+  "General": "Drawing ♡ Nail Art ✧ Animation ♡ Crocheting ✧ Gaming ♡ Digital Art ✧ Sewing ♡ Music",
+  "Aesthetics": "Coquette, Goth <3",
+  "Tools": "Blender, Krita, Aseprite, CapCut ",
 };
 
 export const MainLayout = ({ children }: { children: React.ReactNode }) => {
@@ -105,32 +242,42 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   </p>
                   
                   <div className="mt-5 w-full bg-white p-3 rounded-lg text-[11px] text-left border border-[#F4E9E7] shadow-sm space-y-2">
-                    {[
-                      { label: "Status", val: "Active 🌿" },
-                      { label: "Mood", val: "Chiling ☕" },
-                      { label: "Location", val: " 🌐" }
-                    ].map((stat, idx) => (
-                      <p key={idx} className="flex justify-between border-b border-dashed border-stone-50 pb-1 last:border-0">
-                        <b className="text-[#DAADB0]">{stat.label}:</b> <span className="text-stone-500">{stat.val}</span>
-                      </p>
-                    ))}
+                    <p className="flex justify-between items-center border-b border-dashed border-stone-50 pb-1">
+                      <b className="text-[#DAADB0]">Status:</b> <span className="text-stone-500">Active 🌿</span>
+                    </p>
+                    <p className="flex justify-between items-center pb-1 last:border-0">
+                      <b className="text-[#DAADB0]">Mood:</b> <span className="text-stone-500">Chilling ☕</span>
+                    </p>
                   </div>
                 </div>
               </WindowBox>
 
+              {/* Audio Player */}
+              <div className="w-full">
+                <AdvancedAudioPlayer songName="Silly Cat" src="/silly_cat.mp3" coverImg="/images/koziza_hero.png" />
+              </div>
+
               {/* Interests Table */}
               <WindowBox title="✨ interests">
-                <div className="space-y-3">
-                  {Object.entries(INTERESTS).map(([category, items]) => (
-                    <div key={category} className="bg-white border border-[#F4E9E7] rounded overflow-hidden shadow-sm">
-                      <div className="bg-[#F4E9E7] px-3 py-1.5 border-b border-[#DAADB0]">
-                        <span className="font-bold text-[#DAADB0] text-[11px] uppercase tracking-wider">{category}</span>
+                <div className="space-y-4">
+                  {/* Decorative Image */}
+                  <div className="w-full h-64 bg-[#F4E9E7]/50 rounded-lg border-2 border-dashed border-[#DAADB0] overflow-hidden flex items-center justify-center p-1">
+                    <img src="/images/Suffering_koziza.png" alt="Aesthetic Cover" className="w-full h-full object-cover rounded-md opacity-90 hover:opacity-100 transition-opacity" />
+                  </div>
+                  
+                  {/* Interests List */}
+                  <div className="space-y-3">
+                    {Object.entries(INTERESTS).map(([category, items]) => (
+                      <div key={category} className="bg-white border border-[#F4E9E7] rounded overflow-hidden shadow-sm hover:shadow-[2px_2px_0px_#F4E9E7] transition-shadow">
+                        <div className="bg-[#F4E9E7] px-3 py-1.5 border-b border-[#DAADB0]">
+                          <span className="font-bold text-[#DAADB0] text-[11px] uppercase tracking-wider">{category}</span>
+                        </div>
+                        <div className="p-3 text-xs text-stone-500 leading-relaxed">
+                          {items}
+                        </div>
                       </div>
-                      <div className="p-3 text-xs text-stone-500 leading-relaxed">
-                        {items}
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </WindowBox>
             </div>

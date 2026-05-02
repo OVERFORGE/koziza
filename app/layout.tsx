@@ -6,7 +6,7 @@ import { ToastProvider } from "@/context/ToastContext";
 import { MainLayout } from "@/components/MainLayout";
 
 export const metadata: Metadata = {
-  title: "Koziza | Pixel Princess & Webmaiden",
+  title: "Koziza | Digital & Traditional Artist",
   description: "Cute, earthy things for cozy souls.",
 };
 

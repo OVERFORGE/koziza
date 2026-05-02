@@ -85,3 +85,22 @@ html {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #C0DBB8;
 }
+
+/* Global Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F4E9E7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #DAADB0;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #C0DBB8;
+}

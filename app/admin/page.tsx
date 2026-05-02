@@ -5,17 +5,18 @@ import { AppContext } from "@/context/AppContext";
 import { getAllOrdersApi, updateOrderStatusApi, fetchProducts } from "@/lib/api";
 import { WindowBox } from "@/components/WindowBox";
 import { useToast } from "@/context/ToastContext";
-import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon } from "lucide-react";
+import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen } from "lucide-react";
 import axios from "axios";
 
 export default function AdminDashboard() {
   const { token } = useContext(AppContext)!;
   const { showToast } = useToast();
   
-  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories">("orders");
+  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "guestbook">("orders");
   const [orders, setOrders] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [guestbookEntries, setGuestbookEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // New Product Form State
@@ -35,6 +36,11 @@ export default function AdminDashboard() {
       const catRes = await axios.get("/api/categoryRoute");
       if (catRes.data.success) {
         setCategories(catRes.data.data);
+      }
+      
+      const gbRes = await axios.get("/api/guestbookRoute");
+      if (gbRes.data.success) {
+        setGuestbookEntries(gbRes.data.data);
       }
     } catch (e) {
       console.error(e);
@@ -134,6 +140,20 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleDeleteGuestbook = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this guestbook entry?")) return;
+    try {
+      const fd = new FormData();
+      fd.append("action", "delete-guestbook");
+      fd.append("id", id);
+      await axios.post("/api/admin", fd);
+      showToast("Entry deleted!", "success");
+      fetchAdminData();
+    } catch (e) {
+      showToast("Failed to delete", "error");
+    }
+  };
+
   if (loading) return <div className="text-center py-20 font-black text-[#DAADB0]">Loading Admin Data...</div>;
   if (!token) return <div className="text-center py-20 font-black text-[#DAADB0]">Unauthorized. Please login.</div>;
 
@@ -159,6 +179,12 @@ export default function AdminDashboard() {
               className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "categories" ? "bg-[#E0BBE4] text-white border-[#E0BBE4]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
             >
               <FolderPlus size={16} /> Manage Categories
+            </button>
+            <button 
+              onClick={() => setActiveTab("guestbook")}
+              className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "guestbook" ? "bg-[#FEF08A] text-stone-600 border-[#FEF08A]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
+            >
+              <BookOpen size={16} /> Manage Guestbook
             </button>
           </div>
 
@@ -291,6 +317,28 @@ export default function AdminDashboard() {
                         <Trash2 size={16} />
                       </button>
                     </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "guestbook" && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="font-black text-[#FEF08A] text-lg drop-shadow-[1px_1px_0px_#DAADB0]">Guestbook Entries</h3>
+              </div>
+              <div className="space-y-4">
+                {guestbookEntries.length === 0 ? <p className="text-stone-400 font-bold">No guestbook entries found.</p> : null}
+                {guestbookEntries.map(entry => (
+                  <div key={entry._id} className="bg-[#FEF9C3]/40 border border-[#FEF08A] p-4 rounded-xl flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <p className="text-xs font-bold text-[#DAADB0] mb-1">{entry.name} <span className="text-stone-400 font-normal ml-2">{new Date(entry.date).toLocaleString()}</span></p>
+                      <p className="text-sm font-medium text-stone-600 italic">"{entry.message}"</p>
+                    </div>
+                    <button onClick={() => handleDeleteGuestbook(entry._id)} className="p-2 text-red-300 hover:text-white hover:bg-red-400 rounded-md transition-colors flex-shrink-0">
+                      <Trash2 size={16} />
+                    </button>
                   </div>
                 ))}
               </div>

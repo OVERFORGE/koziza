@@ -154,6 +154,19 @@ export async function POST(req: Request) {
       message: "Product deleted",
     });
   }
+  // ======================
+  // DELETE GUESTBOOK ENTRY
+  // ======================
+  if (action === "delete-guestbook") {
+    const id = form.get("id");
+    const guestbookModel = (await import("@/models/guestbookModel")).default;
+    await guestbookModel.findByIdAndDelete(id);
+
+    return NextResponse.json({
+      success: true,
+      message: "Entry deleted",
+    });
+  }
 
   // INVALID
   return NextResponse.json({ success: false, message: "Invalid action" });
