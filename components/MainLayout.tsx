@@ -95,7 +95,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               <WindowBox title="🎀 profile">
                 <div className="flex flex-col items-center text-center h-full justify-center">
                   <div className="w-32 h-32 bg-white rounded-lg border-2 border-dashed border-[#DAADB0] flex items-center justify-center text-[#C0DBB8] mb-4 shadow-inner">
-                    <Leaf size={48} />
+                    <img src="/images/koziza_hero.png" alt="" />
                   </div>
                   <h2 className="text-2xl font-black text-[#DAADB0]">koziza</h2>
                   <p className="italic text-xs text-stone-400 mb-3 font-medium">"pixel princess & webmaiden"</p>
@@ -150,12 +150,12 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 
                 <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
                   {[
-                    { icon: Camera, label: "Insta" },
-                    { icon: MessageSquare, label: "Twitter" },
-                    { icon: PlaySquare, label: "YouTube" },
-                    { icon: LinkIcon, label: "Ko-fi" },
+                    { icon: Camera, label: "Insta", href: "https://www.instagram.com/_koziza/" },
+                    { icon: MessageSquare, label: "Twitter", href: "#" },
+                    { icon: PlaySquare, label: "YouTube", href: "#" },
+                    { icon: LinkIcon, label: "Ko-fi", href: "#" },
                   ].map((soc, i) => (
-                    <a key={i} href="#" className="flex items-center gap-2 px-4 py-2 bg-white text-[#DAADB0] rounded-lg transition-all border border-[#F4E9E7] hover:border-[#DAADB0] shadow-sm text-xs font-bold hover:bg-[#F4E9E7]">
+                    <a key={i} href={soc.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 bg-white text-[#DAADB0] rounded-lg transition-all border border-[#F4E9E7] hover:border-[#DAADB0] shadow-sm text-xs font-bold hover:bg-[#F4E9E7]">
                       <soc.icon size={16} /> {soc.label}
                     </a>
                   ))}
@@ -179,7 +179,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         </div>
 
         <footer className="mt-8 text-center text-xs text-[#DAADB0] font-bold pt-4">
-          <p>design by koziza ♡ #F4E9E7 #DAADB0 #C0DBB8 palette</p>
+          <p>Created by <Link href="https://daksh-kaushal.vercel.app" target="_blank"><u>Forge</u> and Koziza</Link> with love ♡</p>
           <p className="mt-1 font-medium text-stone-400">© 2026 all rights reserved</p>
         </footer>
       </div>

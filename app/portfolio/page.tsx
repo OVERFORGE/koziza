@@ -10,7 +10,7 @@ const projects = [
       {
         slug: "rabit-rage",
         projectName: "Rabit Rage",
-        projectImage: "/images/koziza_hero.png",
+        projectImage: "/images/rabbit.png",
         smallDescription: "Lorem ipsum dolor sit amet consectetur adipisicing elit...",
       },
       {
@@ -18,12 +18,6 @@ const projects = [
         projectName: "Neko Pet Caretaker",
         projectImage: "/images/neko-pet-caretaker.png",
         smallDescription: "Short description for VR Glitter",
-      },
-      {
-        slug: "eye-angel",
-        projectName: "Eye Angel",
-        projectImage: "/images/koziza_hero.png",
-        smallDescription: "Short description for Projection",
       },
       {
         slug: "dancing-apocalypse",
@@ -34,13 +28,13 @@ const projects = [
       {
         slug: "zonut",
         projectName: "Zonut",
-        projectImage: "/images/koziza_hero.png",
+        projectImage: "/images/zonut.png",
         smallDescription: "Short description for Projection",
       },
       {
         slug: "3D-nail-rings",
         projectName: "3D Nail Rings",
-        projectImage: "/images/koziza_hero.png",
+        projectImage: "/images/nails.jpeg",
         smallDescription: "Short description for Projection",
       },
       {
@@ -57,13 +51,7 @@ const projects = [
       {
         slug: "vr-glitter-world",
         projectName: "VR Glitter World",
-        projectImage: "/images/koziza_hero.png",
-        smallDescription: "",
-      },
-      {
-        slug: "projection",
-        projectName: "Projection",
-        projectImage: "/images/koziza_hero.png",
+        projectImage: "/images/glitter.png",
         smallDescription: "",
       },
       {
@@ -81,13 +69,13 @@ const projects = [
       {
         slug: "baby-fever-dream",
         projectName: "Baby Fever Dream",
-        projectImage: "/images/koziza_hero.png",
+        projectImage: "/images/fever.png",
         smallDescription: "",
       },
       {
         slug: "fps-animation",
         projectName: "FPS Animation",
-        projectImage: "/images/koziza_hero.png",
+        projectImage: "/images/hands1.gif",
         smallDescription: "",
       },
     ],
@@ -104,7 +92,7 @@ const projects = [
       {
         slug: "thunderstorm",
         projectName: "Thunderstorm",
-        projectImage: "/images/koziza_hero.png",
+        projectImage: "/images/cloud_with_nails.jpeg",
         smallDescription: "",
       },
       {

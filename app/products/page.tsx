@@ -2,12 +2,21 @@
 import { WindowBox } from "@/components/WindowBox";
 import { AppContext } from "@/context/AppContext";
 import { Sparkles, Leaf } from "lucide-react";
-import { useContext, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useContext, useState, useEffect } from "react";
 import Link from "next/link";
 
-export default function ProductsPage() {
+function ProductsContent() {
   const { products, addToCart } = useContext(AppContext)!;
+  const searchParams = useSearchParams();
   const [shopCategory, setShopCategory] = useState('All');
+
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    if (categoryParam) {
+      setShopCategory(categoryParam);
+    }
+  }, [searchParams]);
 
   const dbCategories = Array.from(new Set(products.map(p => p.category))).filter(Boolean);
   const CATEGORIES = ['All', ...dbCategories];
@@ -95,5 +104,13 @@ export default function ProductsPage() {
         </div>
       </WindowBox>
     </>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={<div className="text-center py-20 text-[#DAADB0] font-black">Loading shop...</div>}>
+      <ProductsContent />
+    </Suspense>
   );
 }

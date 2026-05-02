@@ -14,7 +14,7 @@ export default async function ProjectPage({ params }: PageProps) {
         {
           slug: "rabit-rage",
           projectName: "Rabit Rage",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/rabbit.png",
           smallDescription:
             "Lorem ipsum dolor sit amet consectetur adipisicing elit...",
           longDescription:
@@ -37,20 +37,12 @@ export default async function ProjectPage({ params }: PageProps) {
           ],
           subVideoLink: [
             {
-              link: "https://www.youtube.com/shorts/PMrOA6-n1rQ",
+              link: "https://www.youtube.com/embed/PMrOA6-n1rQ",
               videoDescription: "",
             },
           ],
         },
-        {
-          slug: "eye-angel",
-          projectName: "Eye Angel",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "Short description for Projection",
-          longDescription: "Full details about Projection project...",
-          videoLink: [{ link: "", videoDescription: "" }],
-          subVideoLink: [{ link: "", videoDescription: "" }],
-        },
+        
         {
           slug: "dancing-apocalypse",
           projectName: "Dancing Apocalypse",
@@ -90,7 +82,7 @@ export default async function ProjectPage({ params }: PageProps) {
         {
           slug: "zonut",
           projectName: "Zonut",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/zonut.png",
           smallDescription: "Short description for Projection",
           longDescription: "Full details about Projection project...",
           videoLink: [{ link: "", videoDescription: "" }],
@@ -99,13 +91,13 @@ export default async function ProjectPage({ params }: PageProps) {
         {
           slug: "3D-nail-rings",
           projectName: "3D Nail Rings",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/nails.jpeg",
           smallDescription: "Short description for Projection",
           longDescription:
             "A 3D-printed modular nail set, designed like rings with a special socket and replaceable parts to adjust nail length. This project offers a practical solution for the age-old dilemma many women face: balancing long nails with everyday tasks. The nails can be customized for different activities (or removed entirely) combining convenience, style, and flexibility in one wearable system.",
           videoLink: [
             {
-              link: "https://www.youtube.com/shorts/BgAdAn-FT2k",
+              link: "https://www.youtube.com/embed/BgAdAn-FT2k",
               videoDescription: "",
             },
           ],
@@ -134,19 +126,10 @@ export default async function ProjectPage({ params }: PageProps) {
         {
           slug: "vr-glitter-world",
           projectName: "VR Glitter World",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/glitter.png",
           smallDescription: "",
-          longDescription: "",
-          videoLink: [{ link: "", videoDescription: "" }],
-          subVideoLink: [{ link: "", videoDescription: "" }],
-        },
-        {
-          slug: "projection",
-          projectName: "Projection",
-          projectImage: "/images/koziza_hero.png",
-          smallDescription: "",
-          longDescription: "",
-          videoLink: [{ link: "", videoDescription: "" }],
+          longDescription: "A 360° VR video transforms simple origami into an immersive, glittering world. Green-screened paper shapes, folded and filmed in motion, are composited into a 3D environment, creating a shifting, shiny landscape. Music in Ableton drives the phases, making the world pulse, grow, and change. The piece reveals how small, often-overlooked objects can shape entire realities, turning humble origami into a fully realized virtual experience.",
+          videoLink: [{ link: "https://www.youtube.com/watch?v=_n6S0Kw0x2A", videoDescription: "" }],
           subVideoLink: [{ link: "", videoDescription: "" }],
         },
         {
@@ -182,13 +165,13 @@ export default async function ProjectPage({ params }: PageProps) {
         {
           slug: "baby-fever-dream",
           projectName: "Baby Fever Dream",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/fever.png",
           smallDescription: "",
           longDescription:
             "A remix of Fairuz’s famous lullaby “Yalla Tnam,” reimagined with new beats and a transformed musical track, showcasing how huge differencemusic it can effect the music vibe.The accompanying animation explores what a baby’s dreams might look like, capturing the vastness of their imagination. Using real-life objects and green screens, the footage is edited in Premiere to craft surreal, fever-dream visuals that float between whimsy and wonder.",
           videoLink: [
             {
-              link: "https://www.youtube.com/watch?v=GhVNTASkjEg",
+              link: "https://www.youtube.com/watch?v=O3rgCf_eN_U",
               videoDescription: "",
             },
           ],
@@ -197,13 +180,13 @@ export default async function ProjectPage({ params }: PageProps) {
         {
           slug: "fps-animation",
           projectName: "FPS Animation",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/hands1.gif",
           smallDescription: "",
           longDescription:
             "A video filmed in a dark room shows only hands in motion, then manipulated with frame rates to create overlapping, hallucinatory trails. The piece explores how reality can be bent, revealing that videos are just a sequence of still images, moments our eyes alone cannot fully perceive.",
           videoLink: [
             {
-              link: "https://www.youtube.com/shorts/kzcq_lk6SD4",
+              link: "https://www.youtube.com/embed/kzcq_lk6SD4",
               videoDescription: "",
             },
           ],
@@ -232,13 +215,13 @@ export default async function ProjectPage({ params }: PageProps) {
         {
           slug: "thunderstorm",
           projectName: "Thunderstorm",
-          projectImage: "/images/koziza_hero.png",
+          projectImage: "/images/cloud_with_nails.jpeg",
           smallDescription: "",
           longDescription:
             "A cloud-shaped dress where fashion meets technology. Soft, sky-inspired forms hide LEDs wired to an Arduino heart, waiting to come alive. When high-pitched sounds ring out, sensors awaken the light within. flashes of thunder moving through the fabric like storms drifting through clouds. making a wearable sky, shifting with the world around it.",
           videoLink: [
             {
-              link: "https://www.youtube.com/shorts/a9rnBkYTPeY",
+              link: "https://www.youtube.com/embed/a9rnBkYTPeY",
               videoDescription: "",
             },
           ],
@@ -279,7 +262,7 @@ export default async function ProjectPage({ params }: PageProps) {
           projectName: "Appertains",
           projectImage: "/images/appertains.png",
           smallDescription: "Short description for Projection",
-          longDescription: "",
+          longDescription: "Apparitions is an artwork in which participants observe and interact with the environment of a virtual cave, using a sculptural keyboard to summon swirling “apparitions.” Through playful interactive feedback, Apparitions explores how embodied interactions shape experience in chaotic digital spaces.",
           videoLink: [
             {
               link: "https://ars.electronica.art/panic/en/view/apparitions-20e38ddb450c81fbb7fad500a4d0e8d8/",
@@ -385,7 +368,7 @@ export default async function ProjectPage({ params }: PageProps) {
             </h3>
           </div>
           <div className="p-4 bg-[#F4E9E7]/50">
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <ul className="grid grid-cols-1 gap-6">
               {project.videoLink.map((url, index) =>
                 url && url.link !== "" ? (
                   <div
@@ -422,7 +405,7 @@ export default async function ProjectPage({ params }: PageProps) {
             </h3>
           </div>
           <div className="p-4 bg-white">
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {project.subVideoLink.map((url, index) =>
                 url && url.link !== "" ? (
                   <div
