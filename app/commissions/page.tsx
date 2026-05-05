@@ -133,7 +133,7 @@ export default function CommissionsPage() {
   useEffect(() => {
     const fetchTiers = async () => {
       try {
-        const res = await axios.get("/api/commissionServiceRoute");
+        const res = await axios.get<any>("/api/commissionServiceRoute");
         if (res.data.success) {
           setCommissionTiers(res.data.data);
         }

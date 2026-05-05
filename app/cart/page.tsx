@@ -42,7 +42,7 @@ export default function CartPage() {
 
   useEffect(() => {
     if (showCheckout && !artistLocation) {
-      axios.get("/api/settingsRoute?key=artistLocation").then(res => {
+      axios.get<any>("/api/settingsRoute?key=artistLocation").then(res => {
         if (res.data.success && res.data.data) {
           setArtistLocation(res.data.data);
         } else {

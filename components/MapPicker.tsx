@@ -70,7 +70,7 @@ export default function MapPicker({ position, onPositionChange, readOnly = false
   const performSearch = async (query: string) => {
     setIsSearching(true);
     try {
-      const res = await axios.get(`https://nominatim.openstreetmap.org/search`, {
+      const res = await axios.get<any>(`https://nominatim.openstreetmap.org/search`, {
         params: {
           format: 'json',
           q: query + ', Qatar',
