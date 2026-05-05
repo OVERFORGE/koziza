@@ -5,18 +5,25 @@ import { AppContext } from "@/context/AppContext";
 import { getAllOrdersApi, updateOrderStatusApi, fetchProducts } from "@/lib/api";
 import { WindowBox } from "@/components/WindowBox";
 import { useToast } from "@/context/ToastContext";
-import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen } from "lucide-react";
+import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen, Settings } from "lucide-react";
 import axios from "axios";
+import dynamic from "next/dynamic";
+
+const MapPicker = dynamic(() => import('@/components/MapPicker'), { ssr: false });
 
 export default function AdminDashboard() {
   const { token } = useContext(AppContext)!;
   const { showToast } = useToast();
   
-  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "guestbook">("orders");
+  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "guestbook" | "services" | "requests" | "messages" | "settings">("orders");
   const [orders, setOrders] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [guestbookEntries, setGuestbookEntries] = useState<any[]>([]);
+  const [commissionServices, setCommissionServices] = useState<any[]>([]);
+  const [commissionRequests, setCommissionRequests] = useState<any[]>([]);
+  const [contactMessages, setContactMessages] = useState<any[]>([]);
+  const [artistLocation, setArtistLocation] = useState<{lat: number, lng: number} | null>(null);
   const [loading, setLoading] = useState(true);
 
   // New Product Form State
@@ -41,6 +48,26 @@ export default function AdminDashboard() {
       const gbRes = await axios.get<any>("/api/guestbookRoute");
       if (gbRes.data.success) {
         setGuestbookEntries(gbRes.data.data);
+      }
+
+      const servicesRes = await axios.post<any>("/api/commissionServiceRoute", { action: "get-all" });
+      if (servicesRes.data.success) {
+        setCommissionServices(servicesRes.data.data);
+      }
+
+      const requestsRes = await axios.get<any>("/api/commissionRequestRoute");
+      if (requestsRes.data.success) {
+        setCommissionRequests(requestsRes.data.data);
+      }
+
+      const msgsRes = await axios.get<any>("/api/contactMessageRoute");
+      if (msgsRes.data.success) {
+        setContactMessages(msgsRes.data.data);
+      }
+
+      const settingsRes = await axios.get<any>("/api/settingsRoute?key=artistLocation");
+      if (settingsRes.data.success && settingsRes.data.data) {
+        setArtistLocation(settingsRes.data.data);
       }
     } catch (e) {
       console.error(e);
@@ -154,6 +181,70 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleServiceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const data = {
+      action: "create",
+      emoji: (form.elements.namedItem("emoji") as HTMLInputElement).value,
+      name: (form.elements.namedItem("name") as HTMLInputElement).value,
+      price: (form.elements.namedItem("price") as HTMLInputElement).value,
+      description: (form.elements.namedItem("description") as HTMLInputElement).value,
+      time: (form.elements.namedItem("time") as HTMLInputElement).value,
+    };
+    try {
+      await axios.post("/api/commissionServiceRoute", data);
+      showToast("Service added!", "success");
+      form.reset();
+      fetchAdminData();
+    } catch (e) {
+      showToast("Failed to add service", "error");
+    }
+  };
+
+  const handleDeleteService = async (id: string) => {
+    if (!confirm("Delete this service?")) return;
+    try {
+      await axios.post("/api/commissionServiceRoute", { action: "delete", id });
+      showToast("Service deleted!", "success");
+      fetchAdminData();
+    } catch (e) {
+      showToast("Failed to delete service", "error");
+    }
+  };
+
+  const handleRequestStatus = async (id: string, status: string) => {
+    try {
+      await axios.post("/api/commissionRequestRoute", { action: "update-status", id, status });
+      showToast("Status updated!", "success");
+      fetchAdminData();
+    } catch (e) {
+      showToast("Failed to update status", "error");
+    }
+  };
+
+  const handleMessageReply = async (id: string) => {
+    const replyText = prompt("Enter your reply (will be emailed to the user):");
+    if (!replyText) return;
+    try {
+      await axios.post("/api/contactMessageRoute", { action: "reply", id, replyText });
+      showToast("Reply sent!", "success");
+      fetchAdminData();
+    } catch (e) {
+      showToast("Failed to send reply", "error");
+    }
+  };
+
+  const handleSaveLocation = async () => {
+    if (!artistLocation) return;
+    try {
+      await axios.post("/api/settingsRoute", { key: "artistLocation", value: artistLocation });
+      showToast("Location saved successfully!", "success");
+    } catch (e) {
+      showToast("Failed to save location", "error");
+    }
+  };
+
   if (loading) return <div className="text-center py-20 font-black text-[#DAADB0]">Loading Admin Data...</div>;
   if (!token) return <div className="text-center py-20 font-black text-[#DAADB0]">Unauthorized. Please login.</div>;
 
@@ -161,7 +252,7 @@ export default function AdminDashboard() {
     <div className="max-w-5xl mx-auto py-10 px-4">
       <WindowBox title="Admin Dashboard 👑">
         <div className="p-6">
-          <div className="flex gap-4 mb-8">
+          <div className="flex flex-wrap gap-4 mb-8">
             <button 
               onClick={() => setActiveTab("orders")}
               className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "orders" ? "bg-[#DAADB0] text-white border-[#DAADB0]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
@@ -185,6 +276,30 @@ export default function AdminDashboard() {
               className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "guestbook" ? "bg-[#FEF08A] text-stone-600 border-[#FEF08A]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
             >
               <BookOpen size={16} /> Manage Guestbook
+            </button>
+            <button 
+              onClick={() => setActiveTab("services")}
+              className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "services" ? "bg-[#93C5FD] text-white border-[#93C5FD]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
+            >
+              🎨 Commission Services
+            </button>
+            <button 
+              onClick={() => setActiveTab("requests")}
+              className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "requests" ? "bg-[#FCA5A5] text-white border-[#FCA5A5]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
+            >
+              📋 Commission Requests
+            </button>
+            <button 
+              onClick={() => setActiveTab("messages")}
+              className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "messages" ? "bg-[#FDE047] text-stone-600 border-[#FDE047]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
+            >
+              💌 Messages
+            </button>
+            <button 
+              onClick={() => setActiveTab("settings")}
+              className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "settings" ? "bg-stone-300 text-stone-700 border-stone-300" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
+            >
+              <Settings size={16} /> Settings
             </button>
           </div>
 
@@ -341,6 +456,131 @@ export default function AdminDashboard() {
                     </button>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "services" && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="font-black text-[#93C5FD] text-lg drop-shadow-[1px_1px_0px_#DAADB0]">Commission Services</h3>
+              </div>
+              
+              <form onSubmit={handleServiceSubmit} className="bg-blue-50 border-2 border-dashed border-blue-200 p-4 rounded-xl mb-6 space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <input name="emoji" placeholder="Emoji (e.g. 🎨)" defaultValue="🎨" className="w-full bg-white border border-blue-100 p-2 rounded-md text-sm outline-none" />
+                  <input name="name" required placeholder="Service Name" className="w-full bg-white border border-blue-100 p-2 rounded-md text-sm outline-none" />
+                  <input name="price" required placeholder="Price (e.g. From 80 QR)" className="w-full bg-white border border-blue-100 p-2 rounded-md text-sm outline-none" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <input name="time" required placeholder="Est. Time (e.g. 3-5 days)" className="w-full bg-white border border-blue-100 p-2 rounded-md text-sm outline-none" />
+                  <textarea name="description" required placeholder="Description" rows={1} className="w-full bg-white border border-blue-100 p-2 rounded-md text-sm outline-none" />
+                </div>
+                <button type="submit" className="bg-[#93C5FD] text-white px-6 py-2 rounded-lg font-bold shadow-[2px_2px_0px_#60A5FA] w-full text-sm">
+                  Add Service
+                </button>
+              </form>
+
+              <div className="space-y-4">
+                {commissionServices.map(service => (
+                  <div key={service._id} className="bg-white border-2 border-[#F4E9E7] p-4 rounded-xl flex justify-between items-center">
+                    <div>
+                      <p className="font-bold text-stone-600">{service.emoji} {service.name} <span className="text-xs bg-blue-100 text-blue-600 px-2 rounded-full ml-2">{service.price}</span></p>
+                      <p className="text-xs text-stone-500 mt-1">{service.description}</p>
+                    </div>
+                    <button onClick={() => handleDeleteService(service._id)} className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "requests" && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="font-black text-[#FCA5A5] text-lg drop-shadow-[1px_1px_0px_#DAADB0]">Commission Requests</h3>
+              </div>
+              <div className="space-y-4">
+                {commissionRequests.length === 0 ? <p className="text-stone-400 font-bold">No requests yet.</p> : null}
+                {commissionRequests.map(req => (
+                  <div key={req._id} className="bg-white border-2 border-[#F4E9E7] p-4 rounded-xl space-y-3">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className="font-bold text-stone-600">{req.name} <span className="text-xs font-normal text-stone-400 ml-2">{req.email}</span></p>
+                        <p className="text-sm font-black text-[#DAADB0]">{req.tier}</p>
+                      </div>
+                      <select 
+                        value={req.status} 
+                        onChange={(e) => handleRequestStatus(req._id, e.target.value)}
+                        className={`text-xs font-bold px-3 py-1 rounded-full outline-none ${req.status === 'Pending' ? 'bg-yellow-100 text-yellow-700' : req.status === 'Reviewing' ? 'bg-blue-100 text-blue-700' : req.status === 'Accepted' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}
+                      >
+                        <option value="Pending">Pending</option>
+                        <option value="Reviewing">Reviewing</option>
+                        <option value="Accepted">Accepted</option>
+                        <option value="Declined">Declined</option>
+                      </select>
+                    </div>
+                    {req.refs && <p className="text-xs text-blue-400 bg-blue-50 p-2 rounded"><a href={req.refs} target="_blank" rel="noreferrer">References Link</a></p>}
+                    <div className="bg-stone-50 p-3 rounded-lg text-sm text-stone-600 whitespace-pre-wrap">{req.details}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "messages" && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="font-black text-[#FDE047] text-lg drop-shadow-[1px_1px_0px_#DAADB0]">Contact Messages</h3>
+              </div>
+              <div className="space-y-4">
+                {contactMessages.length === 0 ? <p className="text-stone-400 font-bold">No messages yet.</p> : null}
+                {contactMessages.map(msg => (
+                  <div key={msg._id} className="bg-white border-2 border-[#F4E9E7] p-4 rounded-xl space-y-3">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className="font-bold text-stone-600">{msg.name} <span className="text-xs font-normal text-stone-400 ml-2">{msg.email}</span></p>
+                        <p className="text-xs font-bold text-stone-400 uppercase tracking-widest">{msg.type} QUERY</p>
+                      </div>
+                      <span className={`text-xs font-bold px-3 py-1 rounded-full ${msg.status === 'Unread' ? 'bg-red-100 text-red-600' : msg.status === 'Replied' ? 'bg-green-100 text-green-700' : 'bg-stone-100 text-stone-600'}`}>
+                        {msg.status}
+                      </span>
+                    </div>
+                    <div className="bg-stone-50 p-3 rounded-lg text-sm text-stone-600 whitespace-pre-wrap">"{msg.message}"</div>
+                    {msg.status === 'Replied' ? (
+                      <div className="bg-green-50 p-3 rounded-lg text-xs text-green-700 border border-green-200">
+                        <b>Your Reply:</b> {msg.adminReply}
+                      </div>
+                    ) : (
+                      <button onClick={() => handleMessageReply(msg._id)} className="text-xs font-bold text-[#DAADB0] hover:text-[#C8959A] flex items-center gap-1">
+                        Reply via Email
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "settings" && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="font-black text-stone-500 text-lg drop-shadow-[1px_1px_0px_#DAADB0]">App Settings</h3>
+              </div>
+              <div className="bg-white border-2 border-[#F4E9E7] p-6 rounded-xl space-y-4">
+                <div>
+                  <h4 className="font-bold text-[#DAADB0] mb-2">Artist Home/Studio Location</h4>
+                  <p className="text-xs text-stone-500 mb-4">Set your pickup location. This is used to calculate delivery fees for Snoosend.</p>
+                  <MapPicker position={artistLocation} onPositionChange={setArtistLocation} />
+                  <button 
+                    onClick={handleSaveLocation}
+                    className="mt-4 bg-stone-300 text-stone-700 px-6 py-2 rounded-lg font-bold hover:bg-stone-400 transition-all text-sm shadow-[2px_2px_0px_#A8A29E]"
+                  >
+                    Save Location
+                  </button>
+                </div>
               </div>
             </div>
           )}

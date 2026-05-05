@@ -4,6 +4,7 @@ import { Sparkles, ArrowRight, PenTool, Loader2 } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
 import { AppContext } from "@/context/AppContext";
 import Link from "next/link";
+import Image from "next/image";
 import axios from "axios";
 
 export default function Home() {
@@ -67,10 +68,10 @@ export default function Home() {
       <WindowBox title="🌿 welcome to my world">
         <div className="flex flex-col md:flex-row gap-6 items-center bg-white p-4 border border-[#F4E9E7] rounded-lg">
           <div className="w-24 h-24 bg-[#F4E9E7] rounded-full  flex items-center justify-center text-[#DAADB0]">
-            <img src="/images/cruiso.png" alt="" />
+            <Image src="/images/cruiso.png" alt="koziza" width={96} height={96} className="object-contain" />
           </div>
           <div className="flex-1 text-center md:text-left">
-            <h3 className="text-xl font-bold text-[#DAADB0] mb-2">Hello there, traveler!</h3>
+            <h3 className="text-xl font-bold text-[#DAADB0] mb-2">Hey, Divas!</h3>
             <p className="text-sm text-stone-500 leading-relaxed">
               Welcome to my creative space. I’m a passionate digital and traditional artist creating work inspired by my own ideas and style. This site is both my portfolio and shop! you can take a look at my work, purchase my art, or request a custom commission! Thanks for being here. 
             </p>
@@ -83,8 +84,8 @@ export default function Home() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {randomProducts.length > 0 ? randomProducts.map((product) => (
             <Link href={`/products/${product._id}`} key={product._id} className="flex flex-col items-center gap-3 bg-[#F4E9E7]/50 p-3 rounded-lg border border-[#F4E9E7] hover:border-[#DAADB0] transition-colors group text-center">
-              <div className="w-full aspect-square bg-white rounded overflow-hidden flex-shrink-0 border border-dashed border-[#DAADB0]">
-                <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+              <div className="w-full aspect-square bg-white rounded overflow-hidden flex-shrink-0 border border-dashed border-[#DAADB0] relative">
+                <Image src={product.image} alt={product.name} fill sizes="200px" className="object-cover group-hover:scale-110 transition-transform" unoptimized />
               </div>
               <div>
                 <h4 className="font-bold text-[#DAADB0] text-sm group-hover:text-[#C0DBB8] transition-colors">{product.name}</h4>

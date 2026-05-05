@@ -6,6 +6,27 @@ import { Trash2, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle, QrCode } from 
 import Link from "next/link";
 import { useToast } from "@/context/ToastContext";
 import { placeOrderApi } from "@/lib/api";
+import dynamic from "next/dynamic";
+import axios from "axios";
+import { useEffect } from "react";
+
+const MapPicker = dynamic(() => import('@/components/MapPicker'), { ssr: false });
+
+function getDistanceFromLatLonInKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371; // Radius of the earth in km
+  const dLat = deg2rad(lat2-lat1);
+  const dLon = deg2rad(lon2-lon1); 
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+    Math.sin(dLon/2) * Math.sin(dLon/2); 
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+  return R * c; // Distance in km
+}
+
+function deg2rad(deg: number) {
+  return deg * (Math.PI/180);
+}
 
 export default function CartPage() {
   const { cartProducts, products, addToCart, removeFromCart, token, setShowLogin, setToken } = useContext(AppContext)!;
@@ -14,7 +35,35 @@ export default function CartPage() {
   const [showCheckout, setShowCheckout] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
-  const [addressData, setAddressData] = useState({ firstName: "", lastName: "", email: "", phone: "", city: "", state: "", zip: "", country: "" });
+  const [addressData, setAddressData] = useState({ firstName: "", lastName: "", email: "", phone: "", fullAddress: "" });
+  
+  const [artistLocation, setArtistLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
+
+  useEffect(() => {
+    if (showCheckout && !artistLocation) {
+      axios.get("/api/settingsRoute?key=artistLocation").then(res => {
+        if (res.data.success && res.data.data) {
+          setArtistLocation(res.data.data);
+        } else {
+          // Fallback to central Doha if artist hasn't set their location
+          setArtistLocation({ lat: 25.2854, lng: 51.5310 });
+        }
+      }).catch(() => {
+        // Fallback on error
+        setArtistLocation({ lat: 25.2854, lng: 51.5310 });
+      });
+    }
+  }, [showCheckout, artistLocation]);
+
+  let estimatedDeliveryFee = 0;
+  if (artistLocation && userLocation) {
+    const km = getDistanceFromLatLonInKm(artistLocation.lat, artistLocation.lng, userLocation.lat, userLocation.lng);
+    const base_fare = 10.0;
+    const per_km_rate = 1.0;
+    const estimated_fee = base_fare + (km * per_km_rate);
+    estimatedDeliveryFee = Math.max(20, Math.round(estimated_fee));
+  }
 
   const cartItems = Object.keys(cartProducts).map(id => {
     const product = products.find(p => p._id === id);
@@ -78,7 +127,8 @@ export default function CartPage() {
               try {
                 // Formatting cart items for placeOrderApi
                 const items = cartItems.map(item => ({ product: item.product!._id, quantity: item.quantity }));
-                const res = await placeOrderApi({ items, amount: total, address: addressData }, token);
+                const finalAddressData = { ...addressData, coordinates: userLocation, estimatedDeliveryFee };
+                const res = await placeOrderApi({ items, amount: total, address: finalAddressData }, token);
                 if (res.data.success) {
                   showToast("Payment confirmed! Your order is processing 🎀", "success");
                   setOrderComplete(true);
@@ -118,44 +168,34 @@ export default function CartPage() {
                       </div>
                     </div>
                     
-                    <div>
-                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Email Address</label>
-                      <input required type="email" onChange={(e) => setAddressData({...addressData, email: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Phone</label>
-                      <input required type="tel" onChange={(e) => setAddressData({...addressData, phone: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
-                    </div>
-
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">City</label>
-                        <input required type="text" onChange={(e) => setAddressData({...addressData, city: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Email Address</label>
+                        <input required type="email" onChange={(e) => setAddressData({...addressData, email: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">State</label>
-                        <input required type="text" onChange={(e) => setAddressData({...addressData, state: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Phone</label>
+                        <input required type="tel" onChange={(e) => setAddressData({...addressData, phone: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Zip code</label>
-                        <input required type="text" onChange={(e) => setAddressData({...addressData, zip: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Country</label>
-                        <input required type="text" onChange={(e) => setAddressData({...addressData, country: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
-                      </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Full Address Line</label>
+                      <input required type="text" placeholder="e.g. Building 12, Street 34, Zone 56" onChange={(e) => setAddressData({...addressData, fullAddress: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                    </div>
+
+                    <div className="pt-2">
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-2">Delivery Address (Pin on Map or Search)</label>
+                      <MapPicker position={userLocation} onPositionChange={setUserLocation} />
                     </div>
 
                     <div className="pt-4 border-t-2 border-dashed border-[#F4E9E7]">
-                      <p className="text-xs text-stone-500 italic mb-4">
-                        Note: The customers are suppose to collect the product from the location provided in the order confirmation mail.
-                      </p>
-                      <button type="submit" className="w-full bg-[#DAADB0] text-white py-3 rounded-lg font-bold shadow-[4px_4px_0px_#C0DBB8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#C0DBB8] transition-all flex items-center justify-center gap-2 uppercase tracking-wide text-sm">
-                        Proceed to Payment <ArrowRight size={16} />
+                      <button 
+                        type="submit" 
+                        disabled={!userLocation}
+                        className="w-full bg-[#DAADB0] text-white py-3 rounded-lg font-bold shadow-[4px_4px_0px_#C0DBB8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#C0DBB8] disabled:opacity-50 transition-all flex items-center justify-center gap-2 uppercase tracking-wide text-sm"
+                      >
+                        {userLocation ? "Proceed to Payment" : "Please select a location on the map"} <ArrowRight size={16} />
                       </button>
                     </div>
                   </form>
@@ -227,7 +267,19 @@ export default function CartPage() {
                     <span className="text-stone-500 font-medium">Cutu's Cuteness Tax</span>
                     <span className="font-bold text-stone-600">QR {cutuTax}</span>
                   </div>
+                  {showCheckout && userLocation && (
+                    <div className="flex justify-between text-sm pt-2 border-t border-dashed border-[#F4E9E7]">
+                      <span className="text-[#DAADB0] font-bold">Delivery Fee (Est.)</span>
+                      <span className="font-black text-[#DAADB0]">QR {estimatedDeliveryFee}</span>
+                    </div>
+                  )}
                 </div>
+
+                {showCheckout && userLocation && (
+                  <p className="text-[10px] font-bold text-stone-400 mb-4 bg-white p-2 rounded-lg border border-[#F4E9E7]">
+                    Note: Delivery fee is an estimate based on distance to your pinned location. <span className="text-[#DAADB0]">It must be paid directly to the Snoonu driver upon delivery.</span>
+                  </p>
+                )}
 
                 <div className="flex justify-between text-lg border-t-2 border-dashed border-[#DAADB0] pt-4 mb-6">
                   <span className="font-black text-[#DAADB0]">Total</span>

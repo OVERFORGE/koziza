@@ -108,3 +108,29 @@ export const sendArtistWhatsAppNotification = async (orderId: string, amount: nu
     console.error("Failed to send WhatsApp notification via CallMeBot:", error);
   }
 };
+
+export const sendContactReplyEmail = async (userEmail: string, userName: string, replyText: string) => {
+  try {
+    const mailOptions = {
+      from: `"Koziza" <${process.env.EMAIL_USER}>`,
+      to: userEmail,
+      subject: `Re: Your message to Koziza 💌`,
+      html: `
+        <div style="font-family: 'Courier New', monospace; max-width: 600px; margin: 0 auto; color: #57534e; text-align: left; background-color: #ffffff; padding: 40px; border: 2px dashed #DAADB0; border-radius: 20px;">
+          <h2 style="color: #DAADB0; font-weight: 900; letter-spacing: 1px; font-size: 20px;">Hi ${userName}, 🍓</h2>
+          <p style="font-size: 16px; margin-bottom: 20px;">Thank you for reaching out to me! Here is my reply:</p>
+          <div style="background-color: #F4E9E7; padding: 20px; border-radius: 15px; margin-bottom: 30px;">
+            <p style="margin: 0; font-size: 14px; font-weight: bold; color: #78716c; white-space: pre-wrap;">
+              ${replyText}
+            </p>
+          </div>
+          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 🌿</span></p>
+        </div>
+      `,
+    };
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error("Failed to send contact reply email:", error);
+  }
+};
+

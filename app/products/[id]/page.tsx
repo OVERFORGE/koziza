@@ -6,6 +6,7 @@ import { WindowBox } from "@/components/WindowBox";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Leaf } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -88,12 +89,12 @@ export default function ProductDetailPage() {
             {images.length > 1 && (
               <div className="flex gap-4 overflow-x-auto pb-2 custom-scrollbar">
                 {images.map((img: string, idx: number) => (
-                  <button 
+                    <button 
                     key={idx}
                     onClick={() => setSelectedImage(img)}
-                    className={`shrink-0 w-20 h-20 rounded-lg border-2 overflow-hidden transition-all ${activeImage === img ? 'border-[#DAADB0] shadow-[2px_2px_0px_#DAADB0]' : 'border-[#F4E9E7] opacity-60 hover:opacity-100 hover:border-[#C0DBB8]'}`}
+                    className={`shrink-0 w-20 h-20 rounded-lg border-2 overflow-hidden transition-all relative ${activeImage === img ? 'border-[#DAADB0] shadow-[2px_2px_0px_#DAADB0]' : 'border-[#F4E9E7] opacity-60 hover:opacity-100 hover:border-[#C0DBB8]'}`}
                   >
-                    <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
+                    <Image src={img} alt={`Thumbnail ${idx}`} fill sizes="80px" className="object-cover" unoptimized />
                   </button>
                 ))}
               </div>

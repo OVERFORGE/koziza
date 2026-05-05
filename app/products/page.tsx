@@ -5,6 +5,7 @@ import { Sparkles, Leaf } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useContext, useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 
 function ProductsContent() {
   const { products, addToCart } = useContext(AppContext)!;
@@ -36,8 +37,8 @@ function ProductsContent() {
               <div className="absolute -top-2 -right-2 bg-[#C0DBB8] text-white text-[10px] font-black px-2 py-1 rounded-full flex items-center gap-1 shadow-sm z-10">
                 <Sparkles size={10} /> TOP
               </div>
-              <Link href={`/products/${product._id}`} className="bg-white group-hover:bg-[#F4E9E7] transition-colors aspect-square rounded-md mb-2 flex items-center justify-center text-4xl group-hover:scale-105 duration-300 border border-dashed border-[#DAADB0] overflow-hidden">
-                <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+              <Link href={`/products/${product._id}`} className="bg-white group-hover:bg-[#F4E9E7] transition-colors aspect-square rounded-md mb-2 flex items-center justify-center text-4xl group-hover:scale-105 duration-300 border border-dashed border-[#DAADB0] overflow-hidden relative">
+                <Image src={product.image} alt={product.name} fill sizes="200px" className="object-cover" unoptimized />
               </Link>
               <div className="flex-1 flex flex-col justify-between text-center">
                 <h4 className="font-bold text-[#DAADB0] text-xs leading-tight mb-1">{product.name}</h4>
@@ -77,8 +78,8 @@ function ProductsContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 max-h-[750px] overflow-y-auto custom-scrollbar pr-2 pb-2">
           {displayedProducts.map(product => (
             <div key={product._id} className="group border-2 border-[#F4E9E7] rounded-lg p-3 bg-white hover:border-[#C0DBB8] hover:shadow-[4px_4px_0px_#F4E9E7] transition-all flex flex-col h-full">
-              <Link href={`/products/${product._id}`} className="bg-[#F4E9E7]/30 group-hover:bg-[#F4E9E7] transition-colors aspect-square rounded-md mb-3 flex items-center justify-center text-5xl group-hover:scale-105 duration-300 overflow-hidden border border-dashed border-transparent group-hover:border-[#DAADB0]">
-                <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+              <Link href={`/products/${product._id}`} className="bg-[#F4E9E7]/30 group-hover:bg-[#F4E9E7] transition-colors aspect-square rounded-md mb-3 flex items-center justify-center text-5xl group-hover:scale-105 duration-300 overflow-hidden border border-dashed border-transparent group-hover:border-[#DAADB0] relative">
+                <Image src={product.image} alt={product.name} fill sizes="300px" className="object-cover" unoptimized />
               </Link>
               
               <div className="flex-1 flex flex-col justify-between">
@@ -103,6 +104,7 @@ function ProductsContent() {
           )}
         </div>
       </WindowBox>
+      <div className="pb-6" />
     </>
   );
 }

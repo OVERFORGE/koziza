@@ -1,12 +1,14 @@
 "use client";
 import React, { useContext, useState, useRef, useEffect } from 'react';
-import { Heart, ShoppingBag, Palette, MessageCircle, PenTool, BookOpen, Flower, User, Leaf, Sparkles, Camera, MessageSquare, PlaySquare, Link as LinkIcon, Play, Pause, Music } from 'lucide-react';
+import { Heart, ShoppingBag, Palette, MessageCircle, PenTool, BookOpen, Flower, User, Leaf, Sparkles, Camera, MessageSquare, PlaySquare, Link as LinkIcon, Play, Pause, Music, Loader2, X, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { UserWidget } from './UserWidget';
 import { WindowBox } from './WindowBox';
 import LoginPopup from './LoginPopup';
 import { AppContext } from '@/context/AppContext';
+import axios from 'axios';
 
 const formatTime = (time: number) => {
   if (isNaN(time)) return "0:00";
@@ -151,6 +153,85 @@ const INTERESTS = {
   "Tools": "Blender, Krita, Aseprite, CapCut ",
 };
 
+const ContactSection = () => {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await axios.post("/api/contactRoute", { name, email, message, type: "general" });
+      setSent(true);
+      setName(""); setEmail(""); setMessage("");
+      setTimeout(() => setSent(false), 4000);
+    } catch {
+      // silently fail; toast can be added later
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mt-12 pb-4">
+      <WindowBox title="💌 let's connect" className="border-[#C0DBB8]">
+        <div className="flex flex-col md:flex-row gap-8 items-start justify-between">
+          <div className="flex-1 space-y-4 text-center md:text-left">
+            <h3 className="text-xl font-bold text-[#DAADB0]">Find me online!</h3>
+            <p className="text-sm text-stone-500 leading-relaxed max-w-lg">
+              Order inquiries or daily art updates? Find me here!
+            </p>
+            <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
+              {[
+                { icon: Camera, label: "Insta", href: "https://www.instagram.com/_koziza/" },
+                { icon: MessageSquare, label: "Twitter", href: "#" },
+                { icon: PlaySquare, label: "YouTube", href: "https://www.youtube.com/@koziza/" },
+                { icon: LinkIcon, label: "Ko-fi", href: "#" },
+              ].map((soc, i) => (
+                <a key={i} href={soc.href} target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-4 py-2 bg-white text-[#DAADB0] rounded-lg transition-all border border-[#F4E9E7] hover:border-[#DAADB0] shadow-sm text-xs font-bold hover:bg-[#F4E9E7]">
+                  <soc.icon size={16} /> {soc.label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Contact Form */}
+          <div className="w-full md:w-5/12 bg-white p-5 rounded-xl border border-dashed border-[#F4E9E7] shadow-sm">
+            {sent ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-6 text-center">
+                <CheckCircle size={32} className="text-[#C0DBB8]" />
+                <p className="font-bold text-[#DAADB0] text-sm">Message sent! I'll reply soon ♡</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+                <h4 className="text-xs font-black text-[#DAADB0] mb-1">Send me a message ✉️</h4>
+                <input required type="text" placeholder="Your Name" value={name}
+                  onChange={e => setName(e.target.value)}
+                  className="p-2.5 text-xs rounded-md border border-[#F4E9E7] outline-none focus:border-[#DAADB0] bg-[#F4E9E7]/50 focus:bg-white transition-all" />
+                <input required type="email" placeholder="Your Email" value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  className="p-2.5 text-xs rounded-md border border-[#F4E9E7] outline-none focus:border-[#DAADB0] bg-[#F4E9E7]/50 focus:bg-white transition-all" />
+                <textarea required placeholder="What's on your mind?..." rows={4} value={message}
+                  onChange={e => setMessage(e.target.value)}
+                  className="p-2.5 text-xs rounded-md border border-[#F4E9E7] outline-none focus:border-[#DAADB0] bg-[#F4E9E7]/50 focus:bg-white transition-all resize-none" />
+                <button type="submit" disabled={loading}
+                  className="bg-[#C0DBB8] text-white font-bold py-2.5 rounded-md text-xs hover:bg-[#A8C89E] transition-all flex items-center justify-center gap-2 shadow-[2px_2px_0px_#DAADB0] active:translate-y-[1px] active:shadow-none disabled:opacity-60">
+                  {loading ? <Loader2 size={14} className="animate-spin" /> : <><MessageCircle size={14} /> Send Message</>}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </WindowBox>
+    </div>
+  );
+};
+
+
 export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
   const { showLogin } = useContext(AppContext)!;
@@ -176,8 +257,9 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
       {/* MARQUEE - Sage Green */}
       <div className="bg-[#C0DBB8] text-white py-1 border-b-2 border-white overflow-hidden whitespace-nowrap text-[11px] font-bold tracking-widest">
         <div className="inline-block animate-[marquee_25s_linear_infinite]">
-          ✧･ﾟ: *✧･ﾟ:* WELCOME TO MY SHOP AND PORTFOLIO *:･ﾟ✧*:･ﾟ✧ NEW STICKERS AVAILABLE NOW 🌿 FREE SHIPPING ON ORDERS OVER $30 ♡ THANK YOU FOR SUPPORTING MY ART! ♡
+          ✧･ﾟ: *✧･ﾟ:* WELCOME TO MY SHOP AND PORTFOLIO *:･ﾟ✧*:･ﾟ✧ NEW STICKERS AVAILABLE NOW *:･ﾟ✧*:･ﾟ✧ COMMISSIONS OPEN NOW *:･ﾟ✧*:･ﾟ✧ THANK YOU FOR SUPPORTING MY ART! ♡ &nbsp; &nbsp;
         </div>
+        
       </div>
 
       <div className="max-w-6xl mx-auto p-4 md:p-8">
@@ -194,8 +276,8 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               <Flower size={24} />
             </div>
             <div className="text-center md:text-left">
-              <h1 className="text-2xl font-black text-[#DAADB0] tracking-tight">koziza's webstore ♪</h1>
-              <p className="text-xs text-[#DAADB0] font-bold">space for the girls & artists</p>
+              <h1 className="text-2xl font-black text-[#DAADB0] tracking-tight">koziza's store ♪</h1>
+              <p className="text-xs text-[#DAADB0] font-bold">space for art & creativity</p>
             </div>
           </div>
 
@@ -231,8 +313,8 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               {/* Profile Info */}
               <WindowBox title="🎀 profile">
                 <div className="flex flex-col items-center text-center h-full justify-center">
-                  <div className="w-32 h-32 bg-white rounded-lg border-2 border-dashed border-[#DAADB0] flex items-center justify-center text-[#C0DBB8] mb-4 shadow-inner">
-                    <img src="/images/koziza_hero.png" alt="" />
+                  <div className="w-32 h-32 bg-white rounded-lg border-2 border-dashed border-[#DAADB0] flex items-center justify-center text-[#C0DBB8] mb-4 shadow-inner overflow-hidden">
+                    <Image src="/images/koziza_hero.png" alt="koziza" width={128} height={128} className="object-cover" priority />
                   </div>
                   <h2 className="text-2xl font-black text-[#DAADB0]">koziza</h2>
                   <p className="italic text-xs text-stone-400 mb-3 font-medium">"Digital & Traditional Artist"</p>
@@ -254,7 +336,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
               {/* Audio Player */}
               <div className="w-full">
-                <AdvancedAudioPlayer songName="Silly Cat" src="/silly_cat.mp3" coverImg="/images/koziza_hero.png" />
+                <AdvancedAudioPlayer songName="Silly Cat" src="/silly_cat.mp3" coverImg="/images/silly_cat.jpeg" />
               </div>
 
               {/* Interests Table */}
@@ -285,45 +367,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         </div>
 
         {/* FOOTER SECTION */}
-        <div className="mt-10">
-          <WindowBox title="💌 let's connect" className="border-[#C0DBB8]">
-            <div className="flex flex-col md:flex-row gap-8 items-center justify-between h-full">
-              
-              <div className="flex-1 space-y-4 text-center md:text-left">
-                <h3 className="text-xl font-bold text-[#DAADB0]">Find me online!</h3>
-                <p className="text-sm text-stone-500 leading-relaxed max-w-lg">
-                  Order inquiries or daily art updates? Find me here!
-                </p>
-                
-                <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
-                  {[
-                    { icon: Camera, label: "Insta", href: "https://www.instagram.com/_koziza/" },
-                    { icon: MessageSquare, label: "Twitter", href: "#" },
-                    { icon: PlaySquare, label: "YouTube", href: "https://www.youtube.com/@koziza/" },
-                    { icon: LinkIcon, label: "Ko-fi", href: "#" },
-                  ].map((soc, i) => (
-                    <a key={i} href={soc.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 bg-white text-[#DAADB0] rounded-lg transition-all border border-[#F4E9E7] hover:border-[#DAADB0] shadow-sm text-xs font-bold hover:bg-[#F4E9E7]">
-                      <soc.icon size={16} /> {soc.label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-
-              {/* Contact Form */}
-              <div className="w-full md:w-1/3 bg-white p-5 rounded-xl border border-dashed border-[#F4E9E7] shadow-sm">
-                <form className="flex flex-col gap-3">
-                  <input type="text" placeholder="Name" className="p-2.5 text-xs rounded-md border border-[#F4E9E7] outline-none focus:border-[#DAADB0] bg-[#F4E9E7]/50 focus:bg-white transition-all" />
-                  <input type="email" placeholder="Email" className="p-2.5 text-xs rounded-md border border-[#F4E9E7] outline-none focus:border-[#DAADB0] bg-[#F4E9E7]/50 focus:bg-white transition-all" />
-                  <textarea placeholder="Message..." rows={3} className="p-2.5 text-xs rounded-md border border-[#F4E9E7] outline-none focus:border-[#DAADB0] bg-[#F4E9E7]/50 focus:bg-white transition-all resize-none"></textarea>
-                  <button type="button" className="bg-[#C0DBB8] text-white font-bold py-2.5 rounded-md text-xs hover:bg-[#A8C89E] transition-all flex items-center justify-center gap-2 shadow-[2px_2px_0px_#DAADB0] active:translate-y-[1px] active:shadow-none">
-                    <MessageCircle size={14} /> Send Message
-                  </button>
-                </form>
-              </div>
-
-            </div>
-          </WindowBox>
-        </div>
+        <ContactSection />
 
         <footer className="mt-8 text-center text-xs text-[#DAADB0] font-bold pt-4">
           <p>Created by <Link href="https://daksh-kaushal.vercel.app" target="_blank"><u>Forge</u> and Koziza</Link> with love ♡</p>
