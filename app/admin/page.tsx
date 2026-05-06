@@ -26,7 +26,7 @@ export default function AdminDashboard() {
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [newAdminPassword, setNewAdminPassword] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "guestbook" | "services" | "requests" | "messages" | "settings" | "admins">("orders");
+  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "guestbook" | "services" | "requests" | "messages" | "settings" | "admins" | "portfolio">("orders");
   const [orders, setOrders] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -35,6 +35,7 @@ export default function AdminDashboard() {
   const [commissionRequests, setCommissionRequests] = useState<any[]>([]);
   const [contactMessages, setContactMessages] = useState<any[]>([]);
   const [artistLocation, setArtistLocation] = useState<{lat: number, lng: number, textAddress?: string} | null>(null);
+  const [portfolioProjects, setPortfolioProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Load adminToken from localStorage
@@ -56,7 +57,7 @@ export default function AdminDashboard() {
       if (res.data.success) {
         localStorage.setItem("adminToken", res.data.token);
         setAdminToken(res.data.token);
-        showToast("Welcome back, Admin! 👑", "success");
+        showToast("Welcome back, Admin!", "success");
       } else {
         showToast(res.data.message || "Invalid credentials", "error");
       }
@@ -100,6 +101,11 @@ export default function AdminDashboard() {
 
       const msgsRes = await axios.get<any>("/api/contactMessageRoute");
       if (msgsRes.data.success) setContactMessages(msgsRes.data.data);
+
+      const portFd = new FormData();
+      portFd.append("action", "all-portfolio");
+      const portRes = await axios.post<any>("/api/admin", portFd);
+      if (portRes.data.success) setPortfolioProjects(portRes.data.projects);
 
       const settingsRes = await axios.get<any>("/api/settingsRoute?key=artistLocation");
       if (settingsRes.data.success && settingsRes.data.data) setArtistLocation(settingsRes.data.data);
@@ -247,21 +253,73 @@ export default function AdminDashboard() {
   const handleServiceSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
+    const formData = new FormData(form);
     const data = {
-      action: "create",
-      emoji: (form.elements.namedItem("emoji") as HTMLInputElement).value,
-      name: (form.elements.namedItem("name") as HTMLInputElement).value,
-      price: (form.elements.namedItem("price") as HTMLInputElement).value,
-      description: (form.elements.namedItem("description") as HTMLInputElement).value,
-      time: (form.elements.namedItem("time") as HTMLInputElement).value,
+      action: "add-service",
+      name: formData.get("name"),
+      price: formData.get("price"),
+      time: formData.get("time"),
+      description: formData.get("description"),
+      emoji: formData.get("emoji")
     };
     try {
       await axios.post("/api/commissionServiceRoute", data);
       showToast("Service added!", "success");
       form.reset();
       fetchAdminData();
+    } catch {
+      showToast("Error adding service", "error");
+    }
+  };
+
+  const [showAddPortfolio, setShowAddPortfolio] = useState(false);
+  const [editingPortfolio, setEditingPortfolio] = useState<any>(null);
+  const [videoLinks, setVideoLinks] = useState<{link: string, videoDescription: string}[]>([]);
+  const [subVideoLinks, setSubVideoLinks] = useState<{link: string, videoDescription: string}[]>([]);
+
+  const handleAddPortfolioProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const form = e.target as HTMLFormElement;
+      const formData = new FormData(form);
+      
+      if (editingPortfolio) {
+        formData.append("action", "edit-portfolio");
+        formData.append("_id", editingPortfolio._id);
+      } else {
+        formData.append("action", "add-portfolio");
+      }
+      formData.append("videoLink", JSON.stringify(videoLinks));
+      formData.append("subVideoLink", JSON.stringify(subVideoLinks));
+
+      await axios.post("/api/admin", formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      
+      showToast(`Project ${editingPortfolio ? "updated" : "added"}!`, "success");
+      setShowAddPortfolio(false);
+      setEditingPortfolio(null);
+      setVideoLinks([]);
+      setSubVideoLinks([]);
+      fetchAdminData();
     } catch (e) {
-      showToast("Failed to add service", "error");
+      showToast("Failed to save project", "error");
+      setLoading(false);
+    }
+  };
+
+  const handleDeletePortfolio = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this project?")) return;
+    try {
+      const fd = new FormData();
+      fd.append("action", "delete-portfolio");
+      fd.append("id", id);
+      await axios.post("/api/admin", fd);
+      showToast("Project deleted!", "success");
+      fetchAdminData();
+    } catch (e) {
+      showToast("Failed to delete", "error");
     }
   };
 
@@ -333,7 +391,7 @@ export default function AdminDashboard() {
             </div>
             <button type="submit" disabled={loginLoading}
               className="w-full bg-[#DAADB0] text-white py-2.5 rounded-lg font-bold shadow-[3px_3px_0px_#C0DBB8] hover:bg-[#C8959A] transition-all disabled:opacity-60">
-              {loginLoading ? "Signing in..." : "Sign In 👑"}
+              {loginLoading ? "Signing in..." : "Sign In"}
             </button>
           </form>
         </div>
@@ -345,7 +403,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="max-w-5xl mx-auto py-10 px-4">
-      <WindowBox title="Admin Dashboard 👑">
+      <WindowBox title="Admin Dashboard">
         <div className="p-6">
           <div className="flex flex-wrap gap-4 mb-8">
             <button 
@@ -376,19 +434,25 @@ export default function AdminDashboard() {
               onClick={() => setActiveTab("services")}
               className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "services" ? "bg-[#93C5FD] text-white border-[#93C5FD]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
             >
-              🎨 Commission Services
+              Commission Services
             </button>
             <button 
               onClick={() => setActiveTab("requests")}
               className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "requests" ? "bg-[#FCA5A5] text-white border-[#FCA5A5]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
             >
-              📋 Commission Requests
+              Commission Requests
             </button>
             <button 
               onClick={() => setActiveTab("messages")}
               className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "messages" ? "bg-[#FDE047] text-stone-600 border-[#FDE047]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
             >
-              💌 Messages
+              Messages
+            </button>
+            <button 
+              onClick={() => setActiveTab("portfolio")}
+              className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "portfolio" ? "bg-[#DAADB0] text-white border-[#DAADB0]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
+            >
+              <Palette size={16} /> Portfolio
             </button>
             <button 
               onClick={() => setActiveTab("settings")}
@@ -421,7 +485,7 @@ export default function AdminDashboard() {
                       <p><b>Email:</b> {order.address.email}</p>
                       <p><b>Phone:</b> {order.address.phone}</p>
                       {order.address.deliveryMode === 'pickup' ? (
-                        <p className="mt-2 text-[#C0DBB8] font-bold bg-[#C0DBB8]/10 inline-block px-2 py-1 rounded">🏠 Pickup Requested</p>
+                        <p className="mt-2 text-[#C0DBB8] font-bold bg-[#C0DBB8]/10 inline-block px-2 py-1 rounded">Pickup Requested</p>
                       ) : (
                         <p className="mt-2 text-stone-500 text-xs"><b>Delivery Address:</b> {order.address.fullAddress}</p>
                       )}
@@ -701,9 +765,9 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {activeTab === "admins" && (
+             {activeTab === "admins" && (
             <div>
-              <h3 className="font-black text-stone-700 text-lg mb-6">👤 Manage Admins</h3>
+              <h3 className="font-black text-stone-700 text-lg mb-6">Manage Admins</h3>
               <form onSubmit={handleCreateAdmin} className="bg-stone-50 border-2 border-dashed border-stone-200 p-4 rounded-xl mb-6 space-y-3">
                 <h4 className="text-sm font-bold text-stone-600">Create New Admin</h4>
                 <div className="grid grid-cols-2 gap-3">
@@ -729,8 +793,118 @@ export default function AdminDashboard() {
               </div>
             </div>
           )}
+
+          {activeTab === "portfolio" && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="font-black text-[#DAADB0] text-lg">Portfolio Projects 🎨</h3>
+                <button 
+                  onClick={() => {
+                    setEditingPortfolio(null);
+                    setVideoLinks([]);
+                    setSubVideoLinks([]);
+                    setShowAddPortfolio(true);
+                  }}
+                  className="bg-[#C0DBB8] text-white px-4 py-2 rounded-lg font-bold shadow-[2px_2px_0px_#A0C895] text-sm flex items-center gap-2"
+                >
+                  <FolderPlus size={16} /> Add Project
+                </button>
+              </div>
+
+              {showAddPortfolio && (
+                <form onSubmit={handleAddPortfolioProject} className="bg-white border-2 border-dashed border-[#DAADB0] p-6 rounded-xl mb-6 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h4 className="font-bold text-stone-600">{editingPortfolio ? "Edit Project" : "New Portfolio Project"}</h4>
+                    <button type="button" onClick={() => { setShowAddPortfolio(false); setEditingPortfolio(null); }} className="text-stone-400 hover:text-stone-600 text-sm">âœ• Close</button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <input name="projectName" required defaultValue={editingPortfolio?.projectName} placeholder="Project Name" className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
+                    <input name="categoryName" required defaultValue={editingPortfolio?.categoryName} placeholder="Category (e.g. 3D Art, Installations)" className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <input name="slug" required defaultValue={editingPortfolio?.slug} placeholder="Slug (e.g. my-cool-project)" className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
+                    <div>
+                      <label className="block text-xs font-bold text-stone-400 mb-1">Project Cover Image {editingPortfolio && <span className="font-normal">(leave blank to keep current)</span>}</label>
+                      <input type="file" name="projectImage" accept="image/*" className="w-full text-sm" />
+                    </div>
+                  </div>
+                  <input name="smallDescription" defaultValue={editingPortfolio?.smallDescription} placeholder="Short Description (shown on cards)" className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
+                  <textarea name="longDescription" defaultValue={editingPortfolio?.longDescription} placeholder="Full Long Description" rows={4} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
+                  
+                  <div className="space-y-2">
+                    <label className="block text-xs font-bold text-stone-500">Primary Video Links</label>
+                    {videoLinks.map((vl, idx) => (
+                      <div key={idx} className="flex gap-2 items-center">
+                        <input value={vl.link} onChange={e => { const a = [...videoLinks]; a[idx].link = e.target.value; setVideoLinks(a); }} placeholder="YouTube/embed link" className="flex-1 bg-white border border-[#F4E9E7] p-2 rounded-md text-sm" />
+                        <input value={vl.videoDescription} onChange={e => { const a = [...videoLinks]; a[idx].videoDescription = e.target.value; setVideoLinks(a); }} placeholder="Description (optional)" className="flex-1 bg-white border border-[#F4E9E7] p-2 rounded-md text-sm" />
+                        <button type="button" onClick={() => setVideoLinks(videoLinks.filter((_, i) => i !== idx))} className="text-red-400 text-xs px-2 py-1 rounded hover:bg-red-50">âœ•</button>
+                      </div>
+                    ))}
+                    <button type="button" onClick={() => setVideoLinks([...videoLinks, {link:"", videoDescription:""}])} className="text-xs font-bold text-[#DAADB0] hover:underline">+ Add Video Link</button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-bold text-stone-500">Sub / Additional Video Links</label>
+                    {subVideoLinks.map((vl, idx) => (
+                      <div key={idx} className="flex gap-2 items-center">
+                        <input value={vl.link} onChange={e => { const a = [...subVideoLinks]; a[idx].link = e.target.value; setSubVideoLinks(a); }} placeholder="YouTube/embed link" className="flex-1 bg-white border border-[#F4E9E7] p-2 rounded-md text-sm" />
+                        <input value={vl.videoDescription} onChange={e => { const a = [...subVideoLinks]; a[idx].videoDescription = e.target.value; setSubVideoLinks(a); }} placeholder="Description (optional)" className="flex-1 bg-white border border-[#F4E9E7] p-2 rounded-md text-sm" />
+                        <button type="button" onClick={() => setSubVideoLinks(subVideoLinks.filter((_, i) => i !== idx))} className="text-red-400 text-xs px-2 py-1 rounded hover:bg-red-50">âœ•</button>
+                      </div>
+                    ))}
+                    <button type="button" onClick={() => setSubVideoLinks([...subVideoLinks, {link:"", videoDescription:""}])} className="text-xs font-bold text-[#DAADB0] hover:underline">+ Add Sub Video Link</button>
+                  </div>
+
+                  <button type="submit" className="w-full bg-[#DAADB0] text-white py-2.5 rounded-lg font-bold shadow-[2px_2px_0px_#C8959A] mt-2">
+                    {editingPortfolio ? "Save Changes" : "Add Project"}
+                  </button>
+                </form>
+              )}
+
+              {portfolioProjects.length === 0 && !showAddPortfolio && (
+                <p className="text-stone-400 font-bold text-sm py-8 text-center border-2 border-dashed border-[#F4E9E7] rounded-xl">No portfolio projects found. Click "Add Project" to get started!</p>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {portfolioProjects.map(proj => (
+                  <div key={proj._id} className="bg-white border-2 border-[#F4E9E7] rounded-xl overflow-hidden flex flex-col hover:border-[#DAADB0] hover:shadow-[3px_3px_0px_#F4E9E7] transition-all">
+                    <div className="h-32 bg-stone-100 overflow-hidden relative">
+                      <img src={proj.projectImage} alt={proj.projectName} className="w-full h-full object-cover" />
+                      <div className="absolute top-2 right-2 bg-black/50 text-white text-[10px] px-2 py-1 rounded-md font-bold uppercase tracking-wider">{proj.categoryName}</div>
+                    </div>
+                    <div className="p-4 flex flex-col flex-1">
+                      <h4 className="font-bold text-[#DAADB0] text-sm">{proj.projectName}</h4>
+                      {proj.smallDescription && <p className="text-xs text-stone-500 mt-1 line-clamp-2">{proj.smallDescription}</p>}
+                      <div className="mt-auto pt-4 flex gap-2">
+                        <button 
+                          onClick={() => {
+                            setEditingPortfolio(proj);
+                            setVideoLinks(proj.videoLink?.filter((v: any) => v.link) || []);
+                            setSubVideoLinks(proj.subVideoLink?.filter((v: any) => v.link) || []);
+                            setShowAddPortfolio(true);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="flex-1 bg-stone-100 text-stone-600 py-1.5 rounded-md text-xs font-bold hover:bg-stone-200 transition-colors flex items-center justify-center gap-1"
+                        >
+                          <Edit2 size={12} /> Edit
+                        </button>
+                        <button 
+                          onClick={() => handleDeletePortfolio(proj._id)}
+                          className="flex-1 bg-red-50 text-red-400 py-1.5 rounded-md text-xs font-bold hover:bg-red-100 hover:text-red-500 transition-colors flex items-center justify-center gap-1"
+                        >
+                          <Trash2 size={12} /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
         </div>
       </WindowBox>
     </div>
   );
 }
+

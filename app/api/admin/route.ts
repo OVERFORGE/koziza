@@ -223,6 +223,82 @@ export async function POST(req: Request) {
     });
   }
 
+  // ======================
+  // ADD PORTFOLIO PROJECT
+  // ======================
+  if (action === "add-portfolio") {
+    const portfolioModel = (await import("@/models/portfolioModel")).default;
+    const categoryName = form.get("categoryName") as string;
+    const slug = form.get("slug") as string;
+    const projectName = form.get("projectName") as string;
+    const smallDescription = form.get("smallDescription") as string || "";
+    const longDescription = form.get("longDescription") as string || "";
+    const videoLink = JSON.parse((form.get("videoLink") as string) || "[]");
+    const subVideoLink = JSON.parse((form.get("subVideoLink") as string) || "[]");
+
+    let projectImage = "";
+    const file = form.get("projectImage") as File | null;
+    if (file && file.size > 0 && typeof file !== "string") {
+      projectImage = await uploadToCloudinary(file);
+    } else {
+      // For seeding process passing existing path
+      projectImage = form.get("projectImage") as string;
+    }
+
+    if (!categoryName || !slug || !projectName || !projectImage) {
+      return NextResponse.json({ success: false, message: "Missing required fields" });
+    }
+
+    await portfolioModel.create({
+      categoryName, slug, projectName, projectImage, smallDescription, longDescription, videoLink, subVideoLink
+    });
+    return NextResponse.json({ success: true, message: "Project added" });
+  }
+
+  // ======================
+  // EDIT PORTFOLIO PROJECT
+  // ======================
+  if (action === "edit-portfolio") {
+    const portfolioModel = (await import("@/models/portfolioModel")).default;
+    const id = form.get("_id");
+    const categoryName = form.get("categoryName") as string;
+    const slug = form.get("slug") as string;
+    const projectName = form.get("projectName") as string;
+    const smallDescription = form.get("smallDescription") as string || "";
+    const longDescription = form.get("longDescription") as string || "";
+    const videoLink = JSON.parse((form.get("videoLink") as string) || "[]");
+    const subVideoLink = JSON.parse((form.get("subVideoLink") as string) || "[]");
+
+    const updateData: any = { categoryName, slug, projectName, smallDescription, longDescription, videoLink, subVideoLink };
+
+    const file = form.get("projectImage") as File | null;
+    if (file && file.size > 0 && typeof file !== "string") {
+      updateData.projectImage = await uploadToCloudinary(file);
+    }
+
+    await portfolioModel.findByIdAndUpdate(id, updateData);
+    return NextResponse.json({ success: true, message: "Project updated" });
+  }
+
+  // ======================
+  // DELETE PORTFOLIO PROJECT
+  // ======================
+  if (action === "delete-portfolio") {
+    const portfolioModel = (await import("@/models/portfolioModel")).default;
+    const id = form.get("id");
+    await portfolioModel.findByIdAndDelete(id);
+    return NextResponse.json({ success: true, message: "Project deleted" });
+  }
+
+  // ======================
+  // ALL PORTFOLIO PROJECTS
+  // ======================
+  if (action === "all-portfolio") {
+    const portfolioModel = (await import("@/models/portfolioModel")).default;
+    const projects = await portfolioModel.find({}).sort({ date: -1 });
+    return NextResponse.json({ success: true, projects });
+  }
+
   // INVALID
   return NextResponse.json({ success: false, message: "Invalid action" });
 }

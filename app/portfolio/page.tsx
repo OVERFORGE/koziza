@@ -2,128 +2,33 @@
 import { WindowBox } from "@/components/WindowBox";
 import { Palette, PlaySquare, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
-
-const projects = [
-  {
-    categoryName: "3D Art",
-    projectList: [
-      {
-        slug: "rabit-rage",
-        projectName: "Rabit Rage",
-        projectImage: "/images/rabbit.png",
-        smallDescription: "Lorem ipsum dolor sit amet consectetur adipisicing elit...",
-      },
-      {
-        slug: "neko-pet-caretaker",
-        projectName: "Neko Pet Caretaker",
-        projectImage: "/images/neko-pet-caretaker.png",
-        smallDescription: "Short description for VR Glitter",
-      },
-      {
-        slug: "dancing-apocalypse",
-        projectName: "Dancing Apocalypse",
-        projectImage: "/images/dancing-apocalypse.png",
-        smallDescription: "Short description for Projection",
-      },
-      {
-        slug: "zonut",
-        projectName: "Zonut",
-        projectImage: "/images/zonut.png",
-        smallDescription: "Short description for Projection",
-      },
-      {
-        slug: "3D-nail-rings",
-        projectName: "3D Nail Rings",
-        projectImage: "/images/nails.jpeg",
-        smallDescription: "Short description for Projection",
-      },
-      {
-        slug: "one-eyed-angel",
-        projectName: "1-Eyed Angel",
-        projectImage: "/images/one-eyed-angel.png",
-        smallDescription: "Short description for Projection",
-      },
-    ],
-  },
-  {
-    categoryName: "Video Art",
-    projectList: [
-      {
-        slug: "vr-glitter-world",
-        projectName: "VR Glitter World",
-        projectImage: "/images/glitter.png",
-        smallDescription: "",
-      },
-      {
-        slug: "triangle-maze",
-        projectName: "Triangle Maze",
-        projectImage: "/images/triangle-maze.png",
-        smallDescription: "",
-      },
-      {
-        slug: "potato-pasta",
-        projectName: "Potato Pasta",
-        projectImage: "/images/potato-pasta.png",
-        smallDescription: "",
-      },
-      {
-        slug: "baby-fever-dream",
-        projectName: "Baby Fever Dream",
-        projectImage: "/images/fever.png",
-        smallDescription: "",
-      },
-      {
-        slug: "fps-animation",
-        projectName: "FPS Animation",
-        projectImage: "/images/hands1.gif",
-        smallDescription: "",
-      },
-    ],
-  },
-  {
-    categoryName: "Installations",
-    projectList: [
-      {
-        slug: "sonic-machine-wonderland",
-        projectName: "Sonic Machine Wonderland",
-        projectImage: "/images/sonic-machine-wonderland.png",
-        smallDescription: "",
-      },
-      {
-        slug: "thunderstorm",
-        projectName: "Thunderstorm",
-        projectImage: "/images/cloud_with_nails.jpeg",
-        smallDescription: "",
-      },
-      {
-        slug: "illusio-room",
-        projectName: "Illusio Room",
-        projectImage: "/images/illusio-room.png",
-        smallDescription: "",
-      },
-      {
-        slug: "op-witch",
-        projectName: "Overpowered Witch",
-        projectImage: "/images/op-witch.png",
-        smallDescription: "",
-      },
-      {
-        slug: "appertains",
-        projectName: "Appertains",
-        projectImage: "/images/appertains.png",
-        smallDescription: "Short description for Projection",
-      },
-      {
-        slug: "endless-whispers",
-        projectName: "Endless Whispers",
-        projectImage: "/images/endless-whispers.png",
-        smallDescription: "Short description for Projection",
-      },
-    ],
-  },
-];
+import { useState, useEffect } from "react";
+import axios from "axios";
 
 export default function PortfolioPage() {
+  const [projects, setProjects] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPortfolio = async () => {
+      try {
+        const res = await axios.get<any>("/api/portfolioRoute");
+        if (res.data.success) {
+          setProjects(res.data.data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch portfolio", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPortfolio();
+  }, []);
+
+  if (loading) {
+    return <div className="text-center py-20 font-black text-[#DAADB0]">Loading Portfolio...</div>;
+  }
+
   return (
     <div className="space-y-6">
       <WindowBox title="📁 professional portfolio">
@@ -138,7 +43,7 @@ export default function PortfolioPage() {
       {projects.map((category) => (
         <WindowBox key={category.categoryName} title={`✨ ${category.categoryName.toLowerCase()}`}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {category.projectList.map((project) => (
+            {category.projectList.map((project: any) => (
               <Link
                 key={project.slug}
                 href={`/portfolio/${project.slug}`}
