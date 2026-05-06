@@ -256,10 +256,10 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
       {/* MARQUEE - Sage Green */}
       <div className="bg-[#C0DBB8] text-white py-1 border-b-2 border-white overflow-hidden whitespace-nowrap text-[11px] font-bold tracking-widest">
-        <div className="inline-block animate-[marquee_25s_linear_infinite]">
-          ✧･ﾟ: *✧･ﾟ:* WELCOME TO MY SHOP AND PORTFOLIO *:･ﾟ✧*:･ﾟ✧ NEW STICKERS AVAILABLE NOW *:･ﾟ✧*:･ﾟ✧ COMMISSIONS OPEN NOW *:･ﾟ✧*:･ﾟ✧ THANK YOU FOR SUPPORTING MY ART! ♡ &nbsp; &nbsp;
+        <div className="inline-flex animate-[marquee_25s_linear_infinite]">
+          <span className="pr-8">✧･ﾟ: *✧･ﾟ:* WELCOME TO MY SHOP AND PORTFOLIO *:･ﾟ✧*:･ﾟ✧ NEW STICKERS AVAILABLE NOW *:･ﾟ✧*:･ﾟ✧ COMMISSIONS OPEN NOW *:･ﾟ✧*:･ﾟ✧ THANK YOU FOR SUPPORTING MY ART! ♡</span>
+          <span className="pr-8">✧･ﾟ: *✧･ﾟ:* WELCOME TO MY SHOP AND PORTFOLIO *:･ﾟ✧*:･ﾟ✧ NEW STICKERS AVAILABLE NOW *:･ﾟ✧*:･ﾟ✧ COMMISSIONS OPEN NOW *:･ﾟ✧*:･ﾟ✧ THANK YOU FOR SUPPORTING MY ART! ♡</span>
         </div>
-        
       </div>
 
       <div className="max-w-6xl mx-auto p-4 md:p-8">
@@ -378,8 +378,8 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
       {/* Global Styles for specific animations */}
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes marquee {
-          0% { transform: translateX(100%); }
-          100% { transform: translateX(-100%); }
+          0% { transform: translateX(0%); }
+          100% { transform: translateX(-50%); }
         }
         @keyframes bgScroll {
           0% { background-position: 0 0; }
