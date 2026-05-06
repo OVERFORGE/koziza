@@ -1,6 +1,6 @@
 "use client";
 import React, { useContext, useState, useRef, useEffect } from 'react';
-import { Heart, ShoppingBag, Palette, MessageCircle, PenTool, BookOpen, Flower, User, Leaf, Sparkles, Camera, MessageSquare, PlaySquare, Link as LinkIcon, Play, Pause, Music, Loader2, X, CheckCircle } from 'lucide-react';
+import { Heart, ShoppingBag, Palette, MessageCircle, PenTool, BookOpen, Flower, User, Leaf, Sparkles, Camera, MessageSquare, PlaySquare, Link as LinkIcon, Play, Pause, Music, Loader2, X, CheckCircle ,HeartIcon } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -276,7 +276,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               <Flower size={24} />
             </div>
             <div className="text-center md:text-left">
-              <h1 className="text-2xl font-black text-[#DAADB0] tracking-tight">koziza's store ♪</h1>
+              <h1 className="text-2xl font-black text-[#DAADB0] tracking-tight">koziza's store </h1>
               <p className="text-xs text-[#DAADB0] font-bold">space for art & creativity</p>
             </div>
           </div>
@@ -325,10 +325,10 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   
                   <div className="mt-5 w-full bg-white p-3 rounded-lg text-[11px] text-left border border-[#F4E9E7] shadow-sm space-y-2">
                     <p className="flex justify-between items-center border-b border-dashed border-stone-50 pb-1">
-                      <b className="text-[#DAADB0]">Status:</b> <span className="text-stone-500">Active 🌿</span>
+                      <b className="text-[#DAADB0]">Status:</b> <span className="text-stone-500">Active </span>
                     </p>
                     <p className="flex justify-between items-center pb-1 last:border-0">
-                      <b className="text-[#DAADB0]">Mood:</b> <span className="text-stone-500">Chilling ☕</span>
+                      <b className="text-[#DAADB0]">Mood:</b> <span className="text-stone-500">Creative </span>
                     </p>
                   </div>
                 </div>
@@ -340,11 +340,11 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               </div>
 
               {/* Interests Table */}
-              <WindowBox title="✨ interests">
+              <WindowBox title="🌸 interests">
                 <div className="space-y-4">
                   {/* Decorative Image */}
                   <div className="w-full h-64 bg-[#F4E9E7]/50 rounded-lg border-2 border-dashed border-[#DAADB0] overflow-hidden flex items-center justify-center p-1">
-                    <img src="/images/Suffering_koziza.png" alt="Aesthetic Cover" className="w-full h-full object-cover rounded-md opacity-90 hover:opacity-100 transition-opacity" />
+                    <img src="/images/Suffering_Koziza.png" alt="Aesthetic Cover" className="w-full h-full object-cover rounded-md opacity-90 hover:opacity-100 transition-opacity" />
                   </div>
                   
                   {/* Interests List */}

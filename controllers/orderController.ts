@@ -67,7 +67,20 @@ export async function updateStatus(data: any) {
   if (order) {
     const user = await userModel.findById(order.userId);
     if (user && user.email) {
-      sendOrderStatusUpdateEmail(user.email, orderId, status).catch(console.error);
+      let pickupInfo;
+      if (status === "Ready for pickup") {
+        const settingsModel = (await import("@/models/settingsModel")).default;
+        const locationSetting = await settingsModel.findOne({ key: "artistLocation" });
+        if (locationSetting && locationSetting.value) {
+          pickupInfo = {
+            lat: locationSetting.value.lat,
+            lng: locationSetting.value.lng,
+            textAddress: locationSetting.value.textAddress,
+            phone: process.env.ARTIST_WHATSAPP_NUMBER || "+97433377691"
+          };
+        }
+      }
+      sendOrderStatusUpdateEmail(user.email, orderId, status, pickupInfo).catch(console.error);
     }
   }
 

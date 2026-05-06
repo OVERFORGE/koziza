@@ -40,6 +40,7 @@ export default function MyOrdersPage() {
       case "Confirmed":
       case "Delivered": return <CheckCircle size={16} />;
       case "Rejected": return <XCircle size={16} />;
+      case "Ready for pickup": return <CheckCircle size={16} />;
       default: return <Clock size={16} />;
     }
   };
@@ -52,6 +53,7 @@ export default function MyOrdersPage() {
       case "Confirmed":
       case "Delivered": return "text-[#C0DBB8] bg-[#C0DBB8]/10 border-[#C0DBB8]";
       case "Rejected": return "text-red-400 bg-red-50 border-red-200";
+      case "Ready for pickup": return "text-purple-400 bg-purple-50 border-purple-200";
       default: return "text-stone-500 bg-stone-100 border-stone-200";
     }
   };
@@ -84,7 +86,7 @@ export default function MyOrdersPage() {
             <div className="text-center py-10">
               <Package size={48} className="mx-auto text-[#DAADB0] mb-4 opacity-50" />
               <h3 className="text-lg font-black text-stone-600 mb-2">No orders yet!</h3>
-              <p className="text-sm text-stone-400">Time to treat yourself 🌿</p>
+              <p className="text-sm text-stone-400">Time to treat yourself 🎀</p>
             </div>
           ) : (
             <div className="space-y-6">

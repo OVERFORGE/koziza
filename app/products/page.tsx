@@ -30,7 +30,7 @@ function ProductsContent() {
 
   return (
     <>
-      <WindowBox title="🌿 most popular right now" className="mb-6">
+      <WindowBox title="✨ most popular right now" className="mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {popularProducts.map(product => (
             <div key={product._id} className="group border-2 border-[#F4E9E7] rounded-lg p-2 bg-gradient-to-b from-white to-[#F4E9E7] hover:border-[#C0DBB8] hover:shadow-[4px_4px_0px_#F4E9E7] transition-all flex flex-col h-full relative">
@@ -49,7 +49,7 @@ function ProductsContent() {
         </div>
       </WindowBox>
 
-      <WindowBox title="🛍️ complete storefront" className="h-full">
+      <WindowBox title="🛍️ complete storefront" className="mb-10">
         <div className="mb-4 pb-4 border-b-2 border-dashed border-[#F4E9E7] flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
           <div>
             <h3 className="text-lg font-bold text-[#DAADB0] mb-1 flex items-center gap-2">Browse catalog <Leaf size={18} /></h3>
@@ -75,7 +75,7 @@ function ProductsContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 max-h-[750px] overflow-y-auto custom-scrollbar pr-2 pb-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 pr-2 pb-2 max-h-[750px] overflow-y-auto custom-scrollbar">
           {displayedProducts.map(product => (
             <div key={product._id} className="group border-2 border-[#F4E9E7] rounded-lg p-3 bg-white hover:border-[#C0DBB8] hover:shadow-[4px_4px_0px_#F4E9E7] transition-all flex flex-col h-full">
               <Link href={`/products/${product._id}`} className="bg-[#F4E9E7]/30 group-hover:bg-[#F4E9E7] transition-colors aspect-square rounded-md mb-3 flex items-center justify-center text-5xl group-hover:scale-105 duration-300 overflow-hidden border border-dashed border-transparent group-hover:border-[#DAADB0] relative">
@@ -99,12 +99,11 @@ function ProductsContent() {
           ))}
           {displayedProducts.length === 0 && (
             <div className="col-span-full text-center py-8 text-[#DAADB0] font-bold text-sm border-2 border-dashed border-[#F4E9E7] rounded-lg bg-[#F4E9E7]/30">
-              No products found in this category right now! 🌿
+              No products found in this category right now! 🌸
             </div>
           )}
         </div>
       </WindowBox>
-      <div className="pb-6" />
     </>
   );
 }

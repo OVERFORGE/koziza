@@ -37,6 +37,10 @@ export default function CartPage() {
   const [orderComplete, setOrderComplete] = useState(false);
   const [addressData, setAddressData] = useState({ firstName: "", lastName: "", email: "", phone: "", fullAddress: "" });
   
+  const [paymentImage, setPaymentImage] = useState<File | null>(null);
+
+  const [deliveryMode, setDeliveryMode] = useState<"delivery" | "pickup">("delivery");
+
   const [artistLocation, setArtistLocation] = useState<{lat: number, lng: number} | null>(null);
   const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
 
@@ -80,7 +84,7 @@ export default function CartPage() {
   if (orderComplete) {
     return (
       <div className="max-w-md mx-auto py-20 px-4">
-        <WindowBox title="Order Confirmed! 🌿">
+        <WindowBox title="Order Confirmed! 🎀">
           <div className="text-center py-10 px-4">
             <CheckCircle size={64} className="mx-auto text-[#C0DBB8] mb-6" />
             <h2 className="text-xl font-black text-[#DAADB0] mb-4">Payment Sent & Order Placed! 🎀</h2>
@@ -104,7 +108,7 @@ export default function CartPage() {
         {cartItems.length === 0 ? (
           <div className="text-center py-16 flex flex-col items-center">
             <div className="w-24 h-24 bg-[#F4E9E7] rounded-full flex items-center justify-center text-[#DAADB0] mb-4">
-              <span className="text-4xl">🪴</span>
+              <span className="text-4xl">🎀</span>
             </div>
             <h3 className="text-xl font-bold text-[#DAADB0] mb-2">Your cart is empty!</h3>
             <p className="text-sm text-stone-500 mb-6">Looks like you haven't added anything yet.</p>
@@ -117,17 +121,22 @@ export default function CartPage() {
             <h2 className="text-xl font-black text-[#DAADB0] mb-2 flex items-center gap-2"><QrCode size={20} /> Fawran Payment</h2>
             <p className="text-sm text-stone-500 mb-6">Scan the QR code below or send {total} QR to the Fawran Alias to complete your purchase.</p>
             
-            <div className="bg-[#F4E9E7]/30 p-4 rounded-lg border-2 border-[#DAADB0] mb-6">
-              <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=FawranPaymentTo+97433377691`} alt="Fawran QR Code" className="w-48 h-48 mx-auto rounded-md shadow-sm bg-white" />
-              <p className="mt-4 font-bold text-[#DAADB0] tracking-widest text-lg">+974 33377691</p>
-              <p className="text-xs font-bold text-stone-400 uppercase mt-1">Fawran Alias / Mobile</p>
+            <div className="bg-[#F4E9E7]/30 p-4 rounded-lg border-2 border-[#DAADB0] mb-6 overflow-hidden">
+              <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=QA92QIIB000000002222208449201`} alt="Fawran QR Code" className="w-48 h-48 mx-auto rounded-md shadow-sm bg-white" />
+              <p className="mt-4 font-bold text-[#DAADB0] text-sm break-all">QA92 QIIB 0000 0000 2222 2084 4920 1</p>
+              <p className="text-xs font-bold text-stone-400 uppercase mt-1">Fawran IBAN</p>
             </div>
 
             <button onClick={async () => {
               try {
                 // Formatting cart items for placeOrderApi
                 const items = cartItems.map(item => ({ product: item.product!._id, quantity: item.quantity }));
-                const finalAddressData = { ...addressData, coordinates: userLocation, estimatedDeliveryFee };
+                let finalAddressData: any = { ...addressData, coordinates: userLocation, estimatedDeliveryFee, deliveryMode };
+                if (deliveryMode === 'pickup') {
+                  finalAddressData.fullAddress = "Pickup Request";
+                  finalAddressData.coordinates = null;
+                  finalAddressData.estimatedDeliveryFee = 0;
+                }
                 const res = await placeOrderApi({ items, amount: total, address: finalAddressData }, token);
                 if (res.data.success) {
                   showToast("Payment confirmed! Your order is processing 🎀", "success");
@@ -157,6 +166,20 @@ export default function CartPage() {
                   <h2 className="text-xl font-black text-[#DAADB0] mb-4">Customer Information</h2>
                   
                   <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setShowPayment(true); }}>
+                    {/* Delivery Mode Selector */}
+                    <div className="flex gap-4 mb-4">
+                      <label className={`flex-1 flex flex-col items-center justify-center p-4 rounded-xl border-2 cursor-pointer transition-all ${deliveryMode === 'delivery' ? 'border-[#DAADB0] bg-[#F4E9E7]/30' : 'border-[#F4E9E7] bg-white hover:border-[#DAADB0]/50'}`}>
+                        <input type="radio" name="deliveryMode" value="delivery" checked={deliveryMode === 'delivery'} onChange={() => setDeliveryMode("delivery")} className="sr-only" />
+                        <span className="text-xl mb-2">🚚</span>
+                        <span className="font-bold text-[#DAADB0] text-sm text-center">Delivery<br/><span className="text-[10px] text-stone-400">(via Snoosend)</span></span>
+                      </label>
+                      <label className={`flex-1 flex flex-col items-center justify-center p-4 rounded-xl border-2 cursor-pointer transition-all ${deliveryMode === 'pickup' ? 'border-[#C0DBB8] bg-[#C0DBB8]/10' : 'border-[#F4E9E7] bg-white hover:border-[#C0DBB8]/50'}`}>
+                        <input type="radio" name="deliveryMode" value="pickup" checked={deliveryMode === 'pickup'} onChange={() => setDeliveryMode("pickup")} className="sr-only" />
+                        <span className="text-xl mb-2">🏠</span>
+                        <span className="font-bold text-[#C0DBB8] text-sm text-center">Pickup<br/><span className="text-[10px] text-stone-400">(Artist's Place)</span></span>
+                      </label>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-[#DAADB0] mb-1">First Name</label>
@@ -179,23 +202,27 @@ export default function CartPage() {
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Full Address Line</label>
-                      <input required type="text" placeholder="e.g. Building 12, Street 34, Zone 56" onChange={(e) => setAddressData({...addressData, fullAddress: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
-                    </div>
+                    {deliveryMode === "delivery" && (
+                      <>
+                        <div>
+                          <label className="block text-xs font-bold text-[#DAADB0] mb-1">Full Address Line</label>
+                          <input required type="text" placeholder="e.g. Building 12, Street 34, Zone 56" onChange={(e) => setAddressData({...addressData, fullAddress: e.target.value})} className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm transition-colors" />
+                        </div>
 
-                    <div className="pt-2">
-                      <label className="block text-xs font-bold text-[#DAADB0] mb-2">Delivery Address (Pin on Map or Search)</label>
-                      <MapPicker position={userLocation} onPositionChange={setUserLocation} />
-                    </div>
+                        <div className="pt-2">
+                          <label className="block text-xs font-bold text-[#DAADB0] mb-2">Delivery Address (Pin on Map or Search)</label>
+                          <MapPicker position={userLocation} onPositionChange={setUserLocation} />
+                        </div>
+                      </>
+                    )}
 
                     <div className="pt-4 border-t-2 border-dashed border-[#F4E9E7]">
                       <button 
                         type="submit" 
-                        disabled={!userLocation}
+                        disabled={deliveryMode === 'delivery' && !userLocation}
                         className="w-full bg-[#DAADB0] text-white py-3 rounded-lg font-bold shadow-[4px_4px_0px_#C0DBB8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#C0DBB8] disabled:opacity-50 transition-all flex items-center justify-center gap-2 uppercase tracking-wide text-sm"
                       >
-                        {userLocation ? "Proceed to Payment" : "Please select a location on the map"} <ArrowRight size={16} />
+                        {(deliveryMode === 'pickup' || userLocation) ? "Proceed to Payment" : "Please select a location on the map"} <ArrowRight size={16} />
                       </button>
                     </div>
                   </form>
@@ -267,7 +294,7 @@ export default function CartPage() {
                     <span className="text-stone-500 font-medium">Cutu's Cuteness Tax</span>
                     <span className="font-bold text-stone-600">QR {cutuTax}</span>
                   </div>
-                  {showCheckout && userLocation && (
+                  {showCheckout && deliveryMode === 'delivery' && userLocation && (
                     <div className="flex justify-between text-sm pt-2 border-t border-dashed border-[#F4E9E7]">
                       <span className="text-[#DAADB0] font-bold">Delivery Fee (Est.)</span>
                       <span className="font-black text-[#DAADB0]">QR {estimatedDeliveryFee}</span>
@@ -275,7 +302,7 @@ export default function CartPage() {
                   )}
                 </div>
 
-                {showCheckout && userLocation && (
+                {showCheckout && deliveryMode === 'delivery' && userLocation && (
                   <p className="text-[10px] font-bold text-stone-400 mb-4 bg-white p-2 rounded-lg border border-[#F4E9E7]">
                     Note: Delivery fee is an estimate based on distance to your pinned location. <span className="text-[#DAADB0]">It must be paid directly to the Snoonu driver upon delivery.</span>
                   </p>

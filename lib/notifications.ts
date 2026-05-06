@@ -4,8 +4,8 @@ import nodemailer from 'nodemailer';
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: process.env.EMAIL_USER, 
-    pass: process.env.EMAIL_PASS, 
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
   },
 });
 
@@ -17,7 +17,7 @@ export const sendOrderProcessingEmail = async (userEmail: string, orderId: strin
       subject: 'Order Received & Processing! 🎀',
       html: `
         <div style="font-family: 'Courier New', monospace; max-width: 600px; margin: 0 auto; color: #57534e; text-align: center; background-color: #ffffff; padding: 40px; border: 2px dashed #DAADB0; border-radius: 20px;">
-          <div style="background-color: #F4E9E7; border-radius: 50%; width: 80px; height: 80px; line-height: 80px; font-size: 40px; margin: 0 auto 20px auto;">🪴</div>
+          <div style="background-color: #F4E9E7; border-radius: 50%; width: 80px; height: 80px; line-height: 80px; font-size: 40px; margin: 0 auto 20px auto;">🌸</div>
           <h2 style="color: #DAADB0; font-weight: 900; letter-spacing: 1px; font-size: 24px;">Thank you for your order! 🍓</h2>
           <p style="font-size: 16px; font-weight: bold; margin-bottom: 30px;">Your order <span style="background-color: #C0DBB8; color: white; padding: 2px 8px; border-radius: 10px;">#${orderId.slice(-6)}</span> for <span style="color: #DAADB0;">${amount} QR</span> has been received and is currently processing.</p>
           <div style="background-color: #F4E9E7; padding: 20px; border-radius: 15px; text-align: left; margin-bottom: 30px;">
@@ -25,7 +25,7 @@ export const sendOrderProcessingEmail = async (userEmail: string, orderId: strin
               We are verifying your Fawran payment. You will receive another email once your payment is confirmed and your cute items are ready to ship!
             </p>
           </div>
-          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 🌿</span></p>
+          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 💖</span></p>
         </div>
       `,
     };
@@ -58,8 +58,22 @@ export const sendArtistNotificationEmail = async (orderId: string, amount: numbe
   }
 };
 
-export const sendOrderStatusUpdateEmail = async (userEmail: string, orderId: string, status: string) => {
+export const sendOrderStatusUpdateEmail = async (userEmail: string, orderId: string, status: string, pickupInfo?: { lat: number, lng: number, textAddress?: string, phone: string }) => {
   try {
+    let extraContent = "";
+    if (status === "Ready for pickup" && pickupInfo) {
+      const mapsLink = `https://www.google.com/maps?q=${pickupInfo.lat},${pickupInfo.lng}`;
+      extraContent = `
+        <div style="margin-top: 30px; background-color: #F4E9E7; padding: 20px; border-radius: 15px; text-align: left;">
+          <h3 style="color: #DAADB0; margin-top: 0; font-weight: 900; font-size: 18px;">🏠 Pickup Instructions</h3>
+          <p style="font-weight: bold; font-size: 14px;">Your order is ready! Please come pick it up from my studio.</p>
+          ${pickupInfo.textAddress ? `<p style="font-size: 14px;"><b>Address:</b> ${pickupInfo.textAddress}</p>` : ''}
+          <a href="${mapsLink}" target="_blank" style="display: inline-block; margin-top: 10px; background-color: #C0DBB8; color: white; padding: 10px 20px; border-radius: 10px; text-decoration: none; font-weight: bold;">View on Google Maps 🗺️</a>
+          <p style="margin-top: 15px; font-size: 14px;"><b>Contact WhatsApp:</b> ${pickupInfo.phone}</p>
+        </div>
+      `;
+    }
+
     const mailOptions = {
       from: `"Koziza Store" <${process.env.EMAIL_USER}>`,
       to: userEmail,
@@ -67,13 +81,14 @@ export const sendOrderStatusUpdateEmail = async (userEmail: string, orderId: str
       html: `
         <div style="font-family: 'Courier New', monospace; max-width: 600px; margin: 0 auto; color: #57534e; text-align: center; background-color: #ffffff; padding: 40px; border: 2px dashed #DAADB0; border-radius: 20px;">
           <div style="background-color: #F4E9E7; border-radius: 50%; width: 80px; height: 80px; line-height: 80px; font-size: 40px; margin: 0 auto 20px auto;">💌</div>
-          <h2 style="color: #DAADB0; font-weight: 900; letter-spacing: 1px; font-size: 24px;">Order Status Update 🪴</h2>
+          <h2 style="color: #DAADB0; font-weight: 900; letter-spacing: 1px; font-size: 24px;">Order Status Update 🌸</h2>
           <p style="font-size: 16px; font-weight: bold; margin-bottom: 20px;">The status of your order <b>#${orderId.slice(-6)}</b> has been updated!</p>
           <div style="background-color: #C0DBB8; color: white; display: inline-block; padding: 15px 30px; border-radius: 30px; font-weight: 900; font-size: 20px; letter-spacing: 2px; text-transform: uppercase; box-shadow: 4px 4px 0px #DAADB0;">
             ${status}
           </div>
+          ${extraContent}
           <p style="margin-top: 40px; font-weight: bold; color: #78716c;">Thank you for shopping with us!</p>
-          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 🌿</span></p>
+          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 💖</span></p>
         </div>
       `,
     };
@@ -97,12 +112,12 @@ export const sendArtistWhatsAppNotification = async (orderId: string, amount: nu
 
     // Using CallMeBot Free API
     const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(artistNumber)}&text=${encodeURIComponent(message)}&apikey=${callMeBotApiKey}`;
-    
+
     const response = await fetch(url);
     if (!response.ok) {
-        console.error("CallMeBot error:", await response.text());
+      console.error("CallMeBot error:", await response.text());
     } else {
-        console.log("WhatsApp notification sent via CallMeBot!");
+      console.log("WhatsApp notification sent via CallMeBot!");
     }
   } catch (error) {
     console.error("Failed to send WhatsApp notification via CallMeBot:", error);
@@ -124,7 +139,7 @@ export const sendContactReplyEmail = async (userEmail: string, userName: string,
               ${replyText}
             </p>
           </div>
-          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 🌿</span></p>
+          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 💖</span></p>
         </div>
       `,
     };

@@ -32,7 +32,7 @@ export default function ProductDetailPage() {
 
   if (products.length === 0) {
     return (
-      <WindowBox title="🌿 loading product...">
+      <WindowBox title="🌸 loading product...">
         <div className="flex justify-center py-20 text-[#DAADB0] animate-pulse">
           <Leaf size={48} />
         </div>

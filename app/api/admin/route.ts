@@ -20,15 +20,23 @@ export async function POST(req: Request) {
   // ADMIN LOGIN
   // ======================
   if (action === "login") {
-    const email = form.get("email");
-    const password = form.get("password");
+    const email = form.get("email") as string;
+    const password = form.get("password") as string;
 
+    // Check env-seeded super admin first
     if (
       email === process.env.ADMIN_EMAIL &&
       password === process.env.ADMIN_PASSWORD
     ) {
-      const token = jwt.sign(email + password, process.env.JWT_SECRET!);
+      const token = jwt.sign({ email, role: "superadmin" }, process.env.JWT_SECRET!);
+      return NextResponse.json({ success: true, token });
+    }
 
+    // Check DB admins
+    const adminModel = (await import("@/models/adminModel")).default;
+    const dbAdmin = await adminModel.findOne({ email: email.toLowerCase() });
+    if (dbAdmin && dbAdmin.password === password) {
+      const token = jwt.sign({ email, role: "admin" }, process.env.JWT_SECRET!);
       return NextResponse.json({ success: true, token });
     }
 
@@ -37,6 +45,53 @@ export async function POST(req: Request) {
       message: "Invalid credentials",
     });
   }
+
+  // ======================
+  // CREATE NEW ADMIN
+  // ======================
+  if (action === "create-admin") {
+    const authHeader = req.headers.get("authorization");
+    const token = authHeader?.replace("Bearer ", "");
+    if (!token) return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+
+    try {
+      jwt.verify(token, process.env.JWT_SECRET!);
+    } catch {
+      return NextResponse.json({ success: false, message: "Invalid token" }, { status: 401 });
+    }
+
+    const email = form.get("email") as string;
+    const password = form.get("password") as string;
+    if (!email || !password) {
+      return NextResponse.json({ success: false, message: "Email and password required" }, { status: 400 });
+    }
+
+    const adminModel = (await import("@/models/adminModel")).default;
+    const existing = await adminModel.findOne({ email: email.toLowerCase() });
+    if (existing) {
+      return NextResponse.json({ success: false, message: "Admin already exists" }, { status: 400 });
+    }
+    await adminModel.create({ email: email.toLowerCase(), password });
+    return NextResponse.json({ success: true, message: "Admin created" });
+  }
+
+  // ======================
+  // LIST ADMINS
+  // ======================
+  if (action === "list-admins") {
+    const authHeader = req.headers.get("authorization");
+    const token = authHeader?.replace("Bearer ", "");
+    if (!token) return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    try {
+      jwt.verify(token, process.env.JWT_SECRET!);
+    } catch {
+      return NextResponse.json({ success: false, message: "Invalid token" }, { status: 401 });
+    }
+    const adminModel = (await import("@/models/adminModel")).default;
+    const admins = await adminModel.find({}).select("email createdAt");
+    return NextResponse.json({ success: true, data: admins });
+  }
+
 
   async function uploadToCloudinary(file: File): Promise<string> {
     const bytes = await file.arrayBuffer();

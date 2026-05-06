@@ -65,7 +65,7 @@ export default function Home() {
   return (
     <div className="space-y-6">
       {/* Welcome Section */}
-      <WindowBox title="🌿 welcome to my world">
+      <WindowBox title="💖 welcome to my world">
         <div className="flex flex-col md:flex-row gap-6 items-center bg-white p-4 border border-[#F4E9E7] rounded-lg">
           <div className="w-24 h-24 bg-[#F4E9E7] rounded-full  flex items-center justify-center text-[#DAADB0]">
             <Image src="/images/cruiso.png" alt="koziza" width={96} height={96} className="object-contain" />
@@ -108,7 +108,7 @@ export default function Home() {
               className="bg-white border-2 border-dashed border-[#F4E9E7] p-4 rounded-lg text-center hover:border-[#C0DBB8] hover:shadow-[4px_4px_0px_#F4E9E7] hover:-translate-y-1 transition-all group"
             >
               <span className="block text-2xl mb-2 group-hover:scale-110 transition-transform">
-                {i % 3 === 0 ? "🍓" : i % 3 === 1 ? "🌿" : "🎀"}
+                {i % 3 === 0 ? "🍓" : i % 3 === 1 ? "🌸" : "🎀"}
               </span>
               <span className="text-xs font-black text-stone-500 uppercase tracking-wider group-hover:text-[#DAADB0]">{category}</span>
             </Link>
@@ -120,7 +120,7 @@ export default function Home() {
       </WindowBox>
 
       {/* Guestbook Section */}
-      <WindowBox title="🎀 the guestbook">
+      <WindowBox title="🔖 the guestbook">
         <div className="space-y-6">
           {!isGbFormOpen ? (
             <div className="flex justify-center">

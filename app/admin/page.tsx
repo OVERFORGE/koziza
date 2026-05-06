@@ -5,7 +5,7 @@ import { AppContext } from "@/context/AppContext";
 import { getAllOrdersApi, updateOrderStatusApi, fetchProducts } from "@/lib/api";
 import { WindowBox } from "@/components/WindowBox";
 import { useToast } from "@/context/ToastContext";
-import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen, Settings } from "lucide-react";
+import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen, Settings, Users, Palette, LogOut, Lock } from "lucide-react";
 import axios from "axios";
 import dynamic from "next/dynamic";
 
@@ -14,8 +14,19 @@ const MapPicker = dynamic(() => import('@/components/MapPicker'), { ssr: false }
 export default function AdminDashboard() {
   const { token } = useContext(AppContext)!;
   const { showToast } = useToast();
-  
-  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "guestbook" | "services" | "requests" | "messages" | "settings">("orders");
+
+  // Admin Auth
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  // Admins
+  const [adminList, setAdminList] = useState<any[]>([]);
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [newAdminPassword, setNewAdminPassword] = useState("");
+
+  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "guestbook" | "services" | "requests" | "messages" | "settings" | "admins">("orders");
   const [orders, setOrders] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -23,8 +34,43 @@ export default function AdminDashboard() {
   const [commissionServices, setCommissionServices] = useState<any[]>([]);
   const [commissionRequests, setCommissionRequests] = useState<any[]>([]);
   const [contactMessages, setContactMessages] = useState<any[]>([]);
-  const [artistLocation, setArtistLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [artistLocation, setArtistLocation] = useState<{lat: number, lng: number, textAddress?: string} | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Load adminToken from localStorage
+  useEffect(() => {
+    const stored = localStorage.getItem("adminToken");
+    if (stored) setAdminToken(stored);
+    else setLoading(false);
+  }, []);
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginLoading(true);
+    try {
+      const fd = new FormData();
+      fd.append("action", "login");
+      fd.append("email", loginEmail);
+      fd.append("password", loginPassword);
+      const res = await axios.post<any>("/api/admin", fd);
+      if (res.data.success) {
+        localStorage.setItem("adminToken", res.data.token);
+        setAdminToken(res.data.token);
+        showToast("Welcome back, Admin! 👑", "success");
+      } else {
+        showToast(res.data.message || "Invalid credentials", "error");
+      }
+    } catch {
+      showToast("Login failed", "error");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleAdminLogout = () => {
+    localStorage.removeItem("adminToken");
+    setAdminToken(null);
+  };
 
   // New Product Form State
   const [showAddProduct, setShowAddProduct] = useState(false);
@@ -41,43 +87,60 @@ export default function AdminDashboard() {
       setProducts(prodRes.data || []);
       
       const catRes = await axios.get<any>("/api/categoryRoute");
-      if (catRes.data.success) {
-        setCategories(catRes.data.data);
-      }
+      if (catRes.data.success) setCategories(catRes.data.data);
       
       const gbRes = await axios.get<any>("/api/guestbookRoute");
-      if (gbRes.data.success) {
-        setGuestbookEntries(gbRes.data.data);
-      }
+      if (gbRes.data.success) setGuestbookEntries(gbRes.data.data);
 
       const servicesRes = await axios.post<any>("/api/commissionServiceRoute", { action: "get-all" });
-      if (servicesRes.data.success) {
-        setCommissionServices(servicesRes.data.data);
-      }
+      if (servicesRes.data.success) setCommissionServices(servicesRes.data.data);
 
       const requestsRes = await axios.get<any>("/api/commissionRequestRoute");
-      if (requestsRes.data.success) {
-        setCommissionRequests(requestsRes.data.data);
-      }
+      if (requestsRes.data.success) setCommissionRequests(requestsRes.data.data);
 
       const msgsRes = await axios.get<any>("/api/contactMessageRoute");
-      if (msgsRes.data.success) {
-        setContactMessages(msgsRes.data.data);
-      }
+      if (msgsRes.data.success) setContactMessages(msgsRes.data.data);
 
       const settingsRes = await axios.get<any>("/api/settingsRoute?key=artistLocation");
-      if (settingsRes.data.success && settingsRes.data.data) {
-        setArtistLocation(settingsRes.data.data);
-      }
+      if (settingsRes.data.success && settingsRes.data.data) setArtistLocation(settingsRes.data.data);
     } catch (e) {
       console.error(e);
     }
     setLoading(false);
   };
 
+  const fetchAdmins = async () => {
+    if (!adminToken) return;
+    try {
+      const fd = new FormData();
+      fd.append("action", "list-admins");
+      const res = await axios.post<any>("/api/admin", fd, { headers: { Authorization: `Bearer ${adminToken}` } });
+      if (res.data.success) setAdminList(res.data.data);
+    } catch {}
+  };
+
   useEffect(() => {
-    fetchAdminData();
-  }, [token]);
+    if (adminToken) {
+      fetchAdminData();
+      fetchAdmins();
+    }
+  }, [adminToken]);
+
+  const handleCreateAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const fd = new FormData();
+      fd.append("action", "create-admin");
+      fd.append("email", newAdminEmail);
+      fd.append("password", newAdminPassword);
+      const res = await axios.post<any>("/api/admin", fd, { headers: { Authorization: `Bearer ${adminToken}` } });
+      if (res.data.success) {
+        showToast("Admin created!", "success");
+        setNewAdminEmail(""); setNewAdminPassword("");
+        fetchAdmins();
+      } else showToast(res.data.message, "error");
+    } catch { showToast("Failed to create admin", "error"); }
+  };
 
   const [categoryName, setCategoryName] = useState("");
 
@@ -245,8 +308,40 @@ export default function AdminDashboard() {
     }
   };
 
+  // Admin Login Gate
+  if (!adminToken) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="bg-white border-2 border-dashed border-[#DAADB0] rounded-2xl p-8 w-full max-w-sm shadow-[6px_6px_0px_#F4E9E7]">
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 bg-[#F4E9E7] rounded-full flex items-center justify-center mx-auto mb-3">
+              <Lock size={28} className="text-[#DAADB0]" />
+            </div>
+            <h2 className="text-2xl font-black text-[#DAADB0]">Admin Login</h2>
+            <p className="text-xs text-stone-400 mt-1">This area is restricted to authorized admins only.</p>
+          </div>
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-[#DAADB0] mb-1">Email</label>
+              <input required type="email" value={loginEmail} onChange={e => setLoginEmail(e.target.value)}
+                className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[#DAADB0] mb-1">Password</label>
+              <input required type="password" value={loginPassword} onChange={e => setLoginPassword(e.target.value)}
+                className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] outline-none focus:border-[#DAADB0] px-3 py-2.5 rounded-md text-sm" />
+            </div>
+            <button type="submit" disabled={loginLoading}
+              className="w-full bg-[#DAADB0] text-white py-2.5 rounded-lg font-bold shadow-[3px_3px_0px_#C0DBB8] hover:bg-[#C8959A] transition-all disabled:opacity-60">
+              {loginLoading ? "Signing in..." : "Sign In 👑"}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) return <div className="text-center py-20 font-black text-[#DAADB0]">Loading Admin Data...</div>;
-  if (!token) return <div className="text-center py-20 font-black text-[#DAADB0]">Unauthorized. Please login.</div>;
 
   return (
     <div className="max-w-5xl mx-auto py-10 px-4">
@@ -301,6 +396,15 @@ export default function AdminDashboard() {
             >
               <Settings size={16} /> Settings
             </button>
+            <button 
+              onClick={() => { setActiveTab("admins"); fetchAdmins(); }}
+              className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "admins" ? "bg-stone-700 text-white border-stone-700" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
+            >
+              <Users size={16} /> Admins
+            </button>
+            <button onClick={handleAdminLogout} className="px-4 py-2 font-bold rounded-lg border-2 border-red-100 text-red-300 hover:bg-red-50 transition-colors flex items-center gap-2 ml-auto">
+              <LogOut size={16} /> Logout
+            </button>
           </div>
 
           {activeTab === "orders" && (
@@ -316,6 +420,11 @@ export default function AdminDashboard() {
                       <p><b>Customer:</b> {order.address.firstName} {order.address.lastName}</p>
                       <p><b>Email:</b> {order.address.email}</p>
                       <p><b>Phone:</b> {order.address.phone}</p>
+                      {order.address.deliveryMode === 'pickup' ? (
+                        <p className="mt-2 text-[#C0DBB8] font-bold bg-[#C0DBB8]/10 inline-block px-2 py-1 rounded">🏠 Pickup Requested</p>
+                      ) : (
+                        <p className="mt-2 text-stone-500 text-xs"><b>Delivery Address:</b> {order.address.fullAddress}</p>
+                      )}
                     </div>
                   </div>
                   <div className="flex flex-col gap-2 min-w-[200px]">
@@ -330,6 +439,7 @@ export default function AdminDashboard() {
                       <option value="Out for Delivery">Out for Delivery</option>
                       <option value="Confirmed">Confirmed</option>
                       <option value="Delivered">Delivered</option>
+                      <option value="Ready for pickup">Ready for pickup</option>
                       <option value="Rejected">Rejected</option>
                     </select>
                   </div>
@@ -567,20 +677,55 @@ export default function AdminDashboard() {
           {activeTab === "settings" && (
             <div>
               <div className="flex justify-between items-center mb-6">
-                <h3 className="font-black text-stone-500 text-lg drop-shadow-[1px_1px_0px_#DAADB0]">App Settings</h3>
+                <h3 className="font-black text-stone-500 text-lg">App Settings</h3>
               </div>
               <div className="bg-white border-2 border-[#F4E9E7] p-6 rounded-xl space-y-4">
                 <div>
                   <h4 className="font-bold text-[#DAADB0] mb-2">Artist Home/Studio Location</h4>
                   <p className="text-xs text-stone-500 mb-4">Set your pickup location. This is used to calculate delivery fees for Snoosend.</p>
-                  <MapPicker position={artistLocation} onPositionChange={setArtistLocation} />
-                  <button 
-                    onClick={handleSaveLocation}
-                    className="mt-4 bg-stone-300 text-stone-700 px-6 py-2 rounded-lg font-bold hover:bg-stone-400 transition-all text-sm shadow-[2px_2px_0px_#A8A29E]"
-                  >
-                    Save Location
-                  </button>
+                  <MapPicker position={artistLocation || {lat: 25.2854, lng: 51.5310}} onPositionChange={(pos) => setArtistLocation(prev => ({...prev, lat: pos.lat, lng: pos.lng}))} />
+                  
+                  <div className="mt-4">
+                    <h5 className="font-bold text-stone-600 text-sm mb-1">Written Address</h5>
+                    <textarea 
+                      placeholder="e.g. West Bay, Building 42, near the pink bakery..."
+                      value={artistLocation?.textAddress || ""}
+                      onChange={(e) => setArtistLocation(prev => prev ? { ...prev, textAddress: e.target.value } : { lat: 25.2854, lng: 51.5310, textAddress: e.target.value })}
+                      className="w-full bg-[#F4E9E7]/30 border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0] min-h-[60px]"
+                    />
+                  </div>
+                  
+                  <button onClick={handleSaveLocation} className="mt-4 bg-[#DAADB0] text-white px-6 py-2 rounded-lg font-bold hover:bg-[#C8959A] transition-all text-sm shadow-[2px_2px_0px_#A8A29E]">Save Location</button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "admins" && (
+            <div>
+              <h3 className="font-black text-stone-700 text-lg mb-6">👤 Manage Admins</h3>
+              <form onSubmit={handleCreateAdmin} className="bg-stone-50 border-2 border-dashed border-stone-200 p-4 rounded-xl mb-6 space-y-3">
+                <h4 className="text-sm font-bold text-stone-600">Create New Admin</h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <input required type="email" placeholder="Admin Email" value={newAdminEmail} onChange={e => setNewAdminEmail(e.target.value)}
+                    className="w-full bg-white border border-stone-200 p-2 rounded-md text-sm outline-none focus:border-stone-400" />
+                  <input required type="password" placeholder="Password" value={newAdminPassword} onChange={e => setNewAdminPassword(e.target.value)}
+                    className="w-full bg-white border border-stone-200 p-2 rounded-md text-sm outline-none focus:border-stone-400" />
+                </div>
+                <button type="submit" className="bg-stone-700 text-white px-6 py-2 rounded-lg font-bold text-sm shadow-[2px_2px_0px_#A8A29E]">Create Admin</button>
+              </form>
+              <div className="space-y-3">
+                <p className="text-xs font-bold text-stone-400 uppercase tracking-widest">Existing DB Admins</p>
+                {adminList.length === 0 && <p className="text-stone-400 text-sm">No additional admins created yet. The super admin is configured via .env</p>}
+                {adminList.map(a => (
+                  <div key={a._id} className="bg-white border border-stone-100 p-3 rounded-lg flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-stone-600">{a.email}</p>
+                      <p className="text-xs text-stone-400">Created: {new Date(a.createdAt).toLocaleDateString()}</p>
+                    </div>
+                    <span className="text-xs bg-stone-100 text-stone-500 px-2 py-1 rounded-full font-bold">Admin</span>
+                  </div>
+                ))}
               </div>
             </div>
           )}

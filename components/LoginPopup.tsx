@@ -24,7 +24,7 @@ export default function LoginPopup() {
         ctx.setToken(res.data.token);
         localStorage.setItem("token", res.data.token);
         ctx.setShowLogin(false);
-        showToast(mode === "login" ? "Welcome Back! 🌿" : "Account Created! 🪴", "success");
+        showToast(mode === "login" ? "Welcome Back! 🎀" : "Account Created! 🌸", "success");
       } else {
         showToast(res.data.message || "Invalid credentials or server error.", "error");
       }
@@ -40,7 +40,7 @@ export default function LoginPopup() {
         className="w-[max(23vw,330px)] text-stone-600 bg-white flex flex-col gap-6 py-6 px-7 border-2 border-[#DAADB0] rounded-lg shadow-[4px_4px_0px_#DAADB0]"
       >
         <div className="flex justify-between items-center text-[#DAADB0]">
-          <h2 className="font-black text-xl tracking-tight">{mode === "login" ? "Welcome Back 🌿" : "Join Us 🪴"}</h2>
+          <h2 className="font-black text-xl tracking-tight">{mode === "login" ? "Welcome Back 🌸" : "Join Us 🎀"}</h2>
           <button type="button" className="text-2xl font-bold cursor-pointer hover:text-[#C0DBB8] transition-colors" onClick={() => ctx.setShowLogin(false)}>&#215;</button>
         </div>
        
