@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import commissionRequestModel from "@/models/commissionRequestModel";
+import { sendCommissionStatusEmail } from "@/lib/notifications";
 
 export async function GET() {
   await connectDB();
@@ -15,7 +16,22 @@ export async function POST(req: NextRequest) {
     const { action, id, status } = body;
 
     if (action === "update-status") {
-      const updated = await commissionRequestModel.findByIdAndUpdate(id, { status }, { new: true });
+      const updated = await commissionRequestModel.findByIdAndUpdate(
+        id,
+        { status },
+        { new: true }
+      );
+
+      if (updated && updated.email) {
+        // Fire-and-forget — don't block the response
+        sendCommissionStatusEmail(
+          updated.email,
+          updated.name || "there",
+          updated.tier || "your commission",
+          status
+        ).catch((err) => console.error("Commission email error:", err));
+      }
+
       return NextResponse.json({ success: true, data: updated });
     }
 

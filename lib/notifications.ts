@@ -149,3 +149,79 @@ export const sendContactReplyEmail = async (userEmail: string, userName: string,
   }
 };
 
+export const sendCommissionStatusEmail = async (
+  userEmail: string,
+  userName: string,
+  tier: string,
+  status: string
+) => {
+  const artistWhatsApp = process.env.ARTIST_WHATSAPP_NUMBER || "+97433377691";
+  const waNumber = artistWhatsApp.replace(/[^0-9]/g, "");
+
+  const statusConfig: Record<string, { emoji: string; color: string; title: string; body: string }> = {
+    Pending: {
+      emoji: "⏳",
+      color: "#a8a29e",
+      title: "Commission Received!",
+      body: `Your commission request for <b>${tier}</b> has been received and is in the queue. I'll review it shortly and get back to you!`,
+    },
+    Reviewing: {
+      emoji: "🔍",
+      color: "#93C5FD",
+      title: "Your Commission is Being Reviewed",
+      body: `I'm currently reviewing your <b>${tier}</b> commission request. I'll reach out soon with any questions or to confirm details.`,
+    },
+    Accepted: {
+      emoji: "🎉",
+      color: "#C0DBB8",
+      title: "Commission Accepted!",
+      body: `Your <b>${tier}</b> commission has been <b>accepted</b> — I'm so excited to work with you! 🌸
+             <br/><br/>
+             Please reach out on WhatsApp to discuss the details, payment, and timeline:
+             <br/><br/>
+             <a href="https://wa.me/${waNumber}"
+                style="display:inline-block; background-color:#C0DBB8; color:white; padding:12px 28px; border-radius:20px; text-decoration:none; font-weight:900; font-size:15px; box-shadow:3px 3px 0px #DAADB0;">
+               💬 Chat on WhatsApp
+             </a>
+             <br/><br/>
+             <span style="font-size:13px; color:#78716c;">WhatsApp: <b>${artistWhatsApp}</b></span>`,
+    },
+    Declined: {
+      emoji: "💔",
+      color: "#DAADB0",
+      title: "Commission Request Update",
+      body: `Unfortunately, I'm unable to take on your <b>${tier}</b> commission at this time. This could be due to a full queue or the request not fitting my current work.
+             <br/><br/>
+             Please don't be discouraged — feel free to reach out again in the future! 🌸`,
+    },
+  };
+
+  const cfg = statusConfig[status] || statusConfig["Pending"];
+
+  try {
+    const mailOptions = {
+      from: `"Koziza" <${process.env.EMAIL_USER}>`,
+      to: userEmail,
+      subject: `Commission Update: ${cfg.title} ${cfg.emoji}`,
+      html: `
+        <div style="font-family: 'Courier New', monospace; max-width: 600px; margin: 0 auto; color: #57534e; text-align: center; background-color: #ffffff; padding: 40px; border: 2px dashed #DAADB0; border-radius: 20px;">
+          <div style="background-color: #F4E9E7; border-radius: 50%; width: 80px; height: 80px; line-height: 80px; font-size: 40px; margin: 0 auto 20px auto;">${cfg.emoji}</div>
+          <h2 style="color: #DAADB0; font-weight: 900; letter-spacing: 1px; font-size: 22px; margin-bottom: 6px;">Hi ${userName}! 🌸</h2>
+          <h3 style="color: ${cfg.color}; font-weight: 900; font-size: 18px; margin-bottom: 20px;">${cfg.title}</h3>
+          <div style="background-color: #F4E9E7; padding: 20px; border-radius: 15px; text-align: left; margin: 20px 0; font-size: 14px; line-height: 1.8;">
+            ${cfg.body}
+          </div>
+          <div style="display:inline-block; background-color:${cfg.color}; color:white; padding:10px 24px; border-radius:20px; font-weight:900; font-size:13px; letter-spacing:1px; text-transform:uppercase; margin-bottom:30px; box-shadow:3px 3px 0px rgba(0,0,0,0.1);">
+            Status: ${status}
+          </div>
+          <p style="font-size: 12px; color: #a8a29e; font-weight: bold; border-top: 2px dashed #F4E9E7; padding-top: 20px;">With love, <br/><span style="color: #DAADB0; font-size: 18px;">Koziza 💖</span></p>
+        </div>
+      `,
+    };
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error("Failed to send commission status email:", error);
+  }
+};
+
+
