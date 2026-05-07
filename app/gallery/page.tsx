@@ -27,7 +27,7 @@ export default function GalleryPage() {
 
   return (
     <div>
-      <WindowBox title="🎨 my page">
+      <WindowBox title="🎨 my pageso">
         <div className="p-2">
           <div className="text-center mb-6">
             <h2 className="text-lg font-black text-[#DAADB0] flex items-center justify-center gap-2 mb-1">

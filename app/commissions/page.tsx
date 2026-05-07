@@ -22,16 +22,29 @@ function CommissionModal({ onClose, tiers }: { onClose: () => void, tiers: any[]
   const [details, setDetails] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!tier) { setError("Please select a commission type."); return; }
     setLoading(true);
-    const message = `TIER: ${tier}\n\nReferences/Colors: ${refs}\n\nDetails: ${details}`;
+    setError("");
     try {
-      await axios.post("/api/contactRoute", { name, email, message, type: "commission" });
-      setSent(true);
+      const res = await axios.post<any>("/api/contactRoute", {
+        name,
+        email,
+        type: "commission",
+        tier,
+        refs,
+        details,
+      });
+      if (res.data.success) {
+        setSent(true);
+      } else {
+        setError(res.data.message || "Something went wrong. Please try again.");
+      }
     } catch {
-      // fail silently
+      setError("Failed to send. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -113,6 +126,10 @@ function CommissionModal({ onClose, tiers }: { onClose: () => void, tiers: any[]
                   rows={4}
                   className="w-full p-2.5 text-xs rounded-lg border border-[#F4E9E7] outline-none focus:border-[#DAADB0] bg-[#F4E9E7]/40 focus:bg-white transition-all resize-none" />
               </div>
+
+              {error && (
+                <p className="text-xs font-bold text-red-400 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
+              )}
 
               <button type="submit" disabled={loading || !tier}
                 className="w-full bg-[#DAADB0] text-white font-bold py-3 rounded-xl text-sm hover:bg-[#C8959A] transition-all flex items-center justify-center gap-2 shadow-[3px_3px_0px_#C0DBB8] active:translate-y-[1px] active:shadow-none disabled:opacity-50">
