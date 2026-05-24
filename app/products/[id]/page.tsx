@@ -12,7 +12,7 @@ export default function ProductDetailPage() {
   const { id } = useParams();
   const { products, addToCart } = useContext(AppContext)!;
   const router = useRouter();
-  
+
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [zoomStyle, setZoomStyle] = useState({});
 
@@ -63,19 +63,19 @@ export default function ProductDetailPage() {
       <Link href="/products" className="inline-flex items-center gap-2 text-xs font-bold text-[#DAADB0] hover:text-[#C0DBB8] transition-colors bg-white px-4 py-2 rounded-full border-2 border-dashed border-[#F4E9E7] shadow-sm">
         <ArrowLeft size={14} /> Back to Shop
       </Link>
-      
+
       <WindowBox title={`🛍️ product details: ${product.name.toLowerCase()}`}>
         <div className="flex flex-col md:flex-row gap-8">
-          
+
           {/* Image Gallery area */}
           <div className="w-full md:w-1/2 flex flex-col gap-4">
             {/* Main Image with Zoom */}
-            <div 
+            <div
               className="bg-white rounded-xl border-2 border-[#F4E9E7] aspect-square overflow-hidden relative cursor-zoom-in group"
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
             >
-              <div 
+              <div
                 className="w-full h-full bg-center bg-no-repeat transition-transform duration-200 ease-out"
                 style={{
                   backgroundImage: `url(${activeImage})`,
@@ -84,12 +84,12 @@ export default function ProductDetailPage() {
                 }}
               />
             </div>
-            
+
             {/* Thumbnails */}
             {images.length > 1 && (
               <div className="flex gap-4 overflow-x-auto pb-2 custom-scrollbar">
                 {images.map((img: string, idx: number) => (
-                    <button 
+                  <button
                     key={idx}
                     onClick={() => setSelectedImage(img)}
                     className={`shrink-0 w-20 h-20 rounded-lg border-2 overflow-hidden transition-all relative ${activeImage === img ? 'border-[#DAADB0] shadow-[2px_2px_0px_#DAADB0]' : 'border-[#F4E9E7] opacity-60 hover:opacity-100 hover:border-[#C0DBB8]'}`}
@@ -113,25 +113,22 @@ export default function ProductDetailPage() {
               <p className="text-2xl font-black text-stone-600 mb-6">
                 QR {product.price}
               </p>
-              
+
               <div className="prose prose-sm text-stone-500 mb-8 bg-[#F4E9E7]/30 p-4 rounded-xl border border-dashed border-[#F4E9E7]">
                 <p className="whitespace-pre-wrap">{product.description || "A beautiful handmade item perfect for your collection. Made with love and care!"}</p>
               </div>
 
-              <div className="bg-white rounded-lg p-4 border-2 border-[#F4E9E7] space-y-2 mb-8 shadow-sm">
-                <p className="text-xs text-stone-600 flex justify-between"><span className="font-bold text-[#DAADB0]">Shipping:</span> Free on orders over 100 QR!</p>
-                <p className="text-xs text-stone-600 flex justify-between"><span className="font-bold text-[#DAADB0]">Returns:</span> 14-day policy.</p>
-              </div>
+
             </div>
 
-            <button 
+            <button
               onClick={() => addToCart(product._id)}
               className="w-full bg-[#DAADB0] text-white py-4 rounded-xl font-black text-lg flex items-center justify-center gap-2 shadow-[4px_4px_0px_#C0DBB8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#C0DBB8] active:translate-y-[4px] active:shadow-none transition-all cursor-pointer"
             >
               Add to Cart <Plus size={20} />
             </button>
           </div>
-          
+
         </div>
       </WindowBox>
     </div>
