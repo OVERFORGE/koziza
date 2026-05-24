@@ -3,7 +3,7 @@ import { AuthResponse } from "@/types/auth";
 import { Product } from "@/types/product";
 import { CartResponse } from "@/types/api";
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "";
 
 export const api = axios.create({
   baseURL: API_BASE,

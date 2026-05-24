@@ -188,7 +188,26 @@ export default function AdminDashboard() {
     setLoading(true);
     try {
       const form = e.target as HTMLFormElement;
+      
+      // Upload images one-by-one to stay within Vercel's 4.5MB body limit
+      const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
+      const uploadedUrls: string[] = [];
+      if (fileInput && fileInput.files && fileInput.files.length > 0) {
+        const files = Array.from(fileInput.files).slice(0, 5);
+        for (const file of files) {
+          const imgForm = new FormData();
+          imgForm.append("file", file);
+          const uploadRes = await axios.post<any>("/api/uploadRoute", imgForm);
+          if (uploadRes.data.success && uploadRes.data.url) {
+            uploadedUrls.push(uploadRes.data.url);
+          }
+        }
+      }
+
+      // Now send only text data + image URLs to the admin API
       const formData = new FormData(form);
+      // Remove the raw file input to keep the payload small
+      formData.delete("");
       
       if (editingProduct) {
         formData.append("action", "change-detail");
@@ -197,14 +216,8 @@ export default function AdminDashboard() {
         formData.append("action", "add-product");
       }
 
-      // Handle file input manually to append multiple files
-      const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
-      if (fileInput && fileInput.files) {
-        const files = Array.from(fileInput.files).slice(0, 5); // limit to 5
-        files.forEach((file, idx) => {
-          formData.append(`image${idx}`, file);
-        });
-      }
+      // Pass uploaded Cloudinary URLs as JSON string
+      formData.append("imageUrls", JSON.stringify(uploadedUrls));
 
       await axios.post("/api/admin", formData, {
         headers: { "Content-Type": "multipart/form-data" }
@@ -214,8 +227,8 @@ export default function AdminDashboard() {
       setShowAddProduct(false);
       setEditingProduct(null);
       fetchAdminData();
-    } catch (e) {
-      showToast("Failed to save product", "error");
+    } catch (e: any) {
+      showToast(e?.response?.data?.message || "Failed to save product", "error");
       setLoading(false);
     }
   };
@@ -282,6 +295,19 @@ export default function AdminDashboard() {
     setLoading(true);
     try {
       const form = e.target as HTMLFormElement;
+      
+      // Upload portfolio image individually to stay within Vercel's body limit
+      const fileInput = form.querySelector('input[name="projectImage"]') as HTMLInputElement;
+      let uploadedImageUrl = "";
+      if (fileInput && fileInput.files && fileInput.files.length > 0) {
+        const imgForm = new FormData();
+        imgForm.append("file", fileInput.files[0]);
+        const uploadRes = await axios.post<any>("/api/uploadRoute", imgForm);
+        if (uploadRes.data.success && uploadRes.data.url) {
+          uploadedImageUrl = uploadRes.data.url;
+        }
+      }
+
       const formData = new FormData(form);
       
       if (editingPortfolio) {
@@ -293,6 +319,12 @@ export default function AdminDashboard() {
       formData.append("videoLink", JSON.stringify(videoLinks));
       formData.append("subVideoLink", JSON.stringify(subVideoLinks));
 
+      // Replace the file with the uploaded URL
+      if (uploadedImageUrl) {
+        formData.delete("projectImage");
+        formData.append("projectImageUrl", uploadedImageUrl);
+      }
+
       await axios.post("/api/admin", formData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
@@ -303,8 +335,8 @@ export default function AdminDashboard() {
       setVideoLinks([]);
       setSubVideoLinks([]);
       fetchAdminData();
-    } catch (e) {
-      showToast("Failed to save project", "error");
+    } catch (e: any) {
+      showToast(e?.response?.data?.message || "Failed to save project", "error");
       setLoading(false);
     }
   };

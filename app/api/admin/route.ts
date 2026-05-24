@@ -117,12 +117,24 @@ export async function POST(req: Request) {
     const description = form.get("description");
     const category = form.get("category");
 
+    // Prefer pre-uploaded URLs from client (avoids Vercel body size limit)
     let uploadedImages: string[] = [];
-    for (let i = 0; i < 5; i++) {
-      const file = form.get(`image${i}`) as File | null;
-      if (file && file.size > 0) {
-        const url = await uploadToCloudinary(file);
-        uploadedImages.push(url);
+    const imageUrlsRaw = form.get("imageUrls") as string | null;
+    if (imageUrlsRaw) {
+      try {
+        const parsed = JSON.parse(imageUrlsRaw);
+        if (Array.isArray(parsed)) uploadedImages = parsed;
+      } catch {}
+    }
+
+    // Fallback: accept file uploads directly (works locally, may fail on Vercel for large files)
+    if (uploadedImages.length === 0) {
+      for (let i = 0; i < 5; i++) {
+        const file = form.get(`image${i}`) as File | null;
+        if (file && file.size > 0) {
+          const url = await uploadToCloudinary(file);
+          uploadedImages.push(url);
+        }
       }
     }
 
@@ -167,12 +179,24 @@ export async function POST(req: Request) {
     const description = form.get("description");
     const category = form.get("category");
 
+    // Prefer pre-uploaded URLs from client
     let uploadedImages: string[] = [];
-    for (let i = 0; i < 5; i++) {
-      const file = form.get(`image${i}`) as File | null;
-      if (file && file.size > 0 && typeof file !== "string") {
-        const url = await uploadToCloudinary(file);
-        uploadedImages.push(url);
+    const imageUrlsRaw = form.get("imageUrls") as string | null;
+    if (imageUrlsRaw) {
+      try {
+        const parsed = JSON.parse(imageUrlsRaw);
+        if (Array.isArray(parsed)) uploadedImages = parsed;
+      } catch {}
+    }
+
+    // Fallback: accept file uploads directly
+    if (uploadedImages.length === 0) {
+      for (let i = 0; i < 5; i++) {
+        const file = form.get(`image${i}`) as File | null;
+        if (file && file.size > 0 && typeof file !== "string") {
+          const url = await uploadToCloudinary(file);
+          uploadedImages.push(url);
+        }
       }
     }
 
@@ -236,13 +260,18 @@ export async function POST(req: Request) {
     const videoLink = JSON.parse((form.get("videoLink") as string) || "[]");
     const subVideoLink = JSON.parse((form.get("subVideoLink") as string) || "[]");
 
-    let projectImage = "";
-    const file = form.get("projectImage") as File | null;
-    if (file && file.size > 0 && typeof file !== "string") {
-      projectImage = await uploadToCloudinary(file);
-    } else {
-      // For seeding process passing existing path
-      projectImage = form.get("projectImage") as string;
+    // Prefer pre-uploaded URL from client
+    let projectImage = (form.get("projectImageUrl") as string) || "";
+
+    // Fallback: accept file upload directly
+    if (!projectImage) {
+      const file = form.get("projectImage") as File | null;
+      if (file && file.size > 0 && typeof file !== "string") {
+        projectImage = await uploadToCloudinary(file);
+      } else {
+        // For seeding process passing existing path
+        projectImage = form.get("projectImage") as string;
+      }
     }
 
     if (!categoryName || !slug || !projectName || !projectImage) {
@@ -271,9 +300,16 @@ export async function POST(req: Request) {
 
     const updateData: any = { categoryName, slug, projectName, smallDescription, longDescription, videoLink, subVideoLink };
 
-    const file = form.get("projectImage") as File | null;
-    if (file && file.size > 0 && typeof file !== "string") {
-      updateData.projectImage = await uploadToCloudinary(file);
+    // Prefer pre-uploaded URL from client
+    const preUploadedUrl = form.get("projectImageUrl") as string | null;
+    if (preUploadedUrl) {
+      updateData.projectImage = preUploadedUrl;
+    } else {
+      // Fallback: accept file upload directly
+      const file = form.get("projectImage") as File | null;
+      if (file && file.size > 0 && typeof file !== "string") {
+        updateData.projectImage = await uploadToCloudinary(file);
+      }
     }
 
     await portfolioModel.findByIdAndUpdate(id, updateData);
