@@ -189,11 +189,15 @@ export async function POST(req: Request) {
   // CHANGE PRODUCT DETAILS
   // ======================
   if (action === "change-detail") {
-    const id = form.get("_id");
-    const name = form.get("name");
+    const id = form.get("_id") as string;
+    if (!id) {
+      return NextResponse.json({ success: false, message: "Product ID is required for editing" });
+    }
+
+    const name = form.get("name") as string;
     const price = form.get("price");
-    const description = form.get("description");
-    const category = form.get("category");
+    const description = form.get("description") as string;
+    const category = form.get("category") as string;
 
     // Prefer pre-uploaded URLs from client
     let uploadedImages: string[] = [];
@@ -218,7 +222,7 @@ export async function POST(req: Request) {
 
     const updateData: any = {
       name,
-      price,
+      price: Number(price),
       description,
       category,
       date: Date.now(),
@@ -241,18 +245,22 @@ export async function POST(req: Request) {
       updateData.image = uploadedImages[0];
       updateData.images = uploadedImages;
     } else if (updateData.colors && updateData.colors.length > 0) {
-      // If no new images uploaded but colors exist and no primary image, ensure image is set
+      // If no general images provided but colors exist, ensure primary thumbnail is set
       const current = await productModel.findById(id);
       if (!current?.image && updateData.colors[0]?.image) {
         updateData.image = updateData.colors[0].image;
       }
     }
 
-    await productModel.findByIdAndUpdate(id, updateData);
+    const updated = await productModel.findByIdAndUpdate(id, updateData, { new: true });
+    if (!updated) {
+      return NextResponse.json({ success: false, message: "Product not found to update" });
+    }
 
     return NextResponse.json({
       success: true,
-      message: "Product updated",
+      message: "Product updated successfully",
+      product: updated,
     });
   }
 

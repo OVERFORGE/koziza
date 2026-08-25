@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import { AppContext } from "@/context/AppContext";
 import { getAllOrdersApi, updateOrderStatusApi, fetchProducts } from "@/lib/api";
 import { WindowBox } from "@/components/WindowBox";
@@ -73,9 +73,15 @@ export default function AdminDashboard() {
     setAdminToken(null);
   };
 
-  // New Product Form State
+  // Product Form State (Controlled)
+  const productFormRef = useRef<HTMLDivElement>(null);
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [productName, setProductName] = useState("");
+  const [productPrice, setProductPrice] = useState("");
+  const [productDescription, setProductDescription] = useState("");
+  const [productCategory, setProductCategory] = useState("");
+  const [existingImages, setExistingImages] = useState<string[]>([]);
   const [hasColors, setHasColors] = useState(false);
   const [colorVariants, setColorVariants] = useState<Array<{ name: string; image: string; colorCode?: string; file?: File; previewUrl?: string }>>([]);
   
@@ -211,11 +217,61 @@ export default function AdminDashboard() {
     });
   };
 
+  const startEditProduct = (prod: any) => {
+    setEditingProduct(prod);
+    setProductName(prod.name || "");
+    setProductPrice(prod.price !== undefined ? String(prod.price) : "");
+    setProductDescription(prod.description || "");
+    setProductCategory(prod.category || "");
+    setExistingImages((prod.images && prod.images.length > 0) ? prod.images : (prod.image ? [prod.image] : []));
+    setHasColors(!!prod.hasColors || (Array.isArray(prod.colors) && prod.colors.length > 0));
+    setColorVariants(Array.isArray(prod.colors) ? prod.colors.map((c: any) => ({ name: c.name, image: c.image, colorCode: c.colorCode || "#DAADB0" })) : []);
+    setShowAddProduct(true);
+
+    setTimeout(() => {
+      productFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
+
+  const startAddProduct = () => {
+    setEditingProduct(null);
+    setProductName("");
+    setProductPrice("");
+    setProductDescription("");
+    setProductCategory(categories[0]?.name || "");
+    setExistingImages([]);
+    setHasColors(false);
+    setColorVariants([]);
+    setShowAddProduct(true);
+
+    setTimeout(() => {
+      productFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
+
+  const closeProductForm = () => {
+    setShowAddProduct(false);
+    setEditingProduct(null);
+    setProductName("");
+    setProductPrice("");
+    setProductDescription("");
+    setProductCategory("");
+    setExistingImages([]);
+    setHasColors(false);
+    setColorVariants([]);
+  };
+
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
       const form = e.target as HTMLFormElement;
+
+      if (!productName.trim() || !productPrice || !productDescription.trim() || !productCategory) {
+        showToast("Please fill in all required fields", "error");
+        setLoading(false);
+        return;
+      }
 
       // Handle color variants uploads if enabled
       let finalColors: Array<{ name: string; image: string; colorCode?: string }> = [];
@@ -277,33 +333,39 @@ export default function AdminDashboard() {
         }
       }
 
-      // Now send only text data + image URLs to the admin API
-      const formData = new FormData(form);
-      
-      if (editingProduct) {
-        formData.append("action", "change-detail");
-        formData.append("_id", editingProduct._id);
-      } else {
-        formData.append("action", "add-product");
-      }
-
-      // Pass uploaded Cloudinary URLs as JSON string
-      formData.append("imageUrls", JSON.stringify(uploadedUrls));
+      // Explicitly construct payload to prevent missing/mismatched fields
+      const formData = new FormData();
+      formData.append("name", productName.trim());
+      formData.append("price", String(Number(productPrice)));
+      formData.append("description", productDescription.trim());
+      formData.append("category", productCategory);
       formData.append("hasColors", hasColors ? "true" : "false");
       formData.append("colors", JSON.stringify(finalColors));
 
-      await axios.post("/api/admin", formData, {
-        headers: { "Content-Type": "multipart/form-data" }
-      });
-      
-      showToast(`Product ${editingProduct ? "updated" : "added"}!`, "success");
-      setShowAddProduct(false);
-      setEditingProduct(null);
-      setHasColors(false);
-      setColorVariants([]);
-      fetchAdminData();
+      if (editingProduct) {
+        formData.append("action", "change-detail");
+        formData.append("_id", editingProduct._id);
+        if (uploadedUrls.length > 0) {
+          formData.append("imageUrls", JSON.stringify(uploadedUrls));
+        } else {
+          formData.append("imageUrls", JSON.stringify(existingImages));
+        }
+      } else {
+        formData.append("action", "add-product");
+        formData.append("imageUrls", JSON.stringify(uploadedUrls));
+      }
+
+      const res = await axios.post<any>("/api/admin", formData);
+      if (res.data.success) {
+        showToast(`Product ${editingProduct ? "updated" : "added"} successfully!`, "success");
+        closeProductForm();
+        fetchAdminData();
+      } else {
+        showToast(res.data.message || "Failed to save product", "error");
+      }
     } catch (e: any) {
       showToast(e?.response?.data?.message || "Failed to save product", "error");
+    } finally {
       setLoading(false);
     }
   };
@@ -670,134 +732,198 @@ export default function AdminDashboard() {
                 <button 
                   onClick={() => {
                     if (showAddProduct && !editingProduct) {
-                      setShowAddProduct(false);
-                      setEditingProduct(null);
-                      setHasColors(false);
-                      setColorVariants([]);
+                      closeProductForm();
                     } else {
-                      setEditingProduct(null);
-                      setHasColors(false);
-                      setColorVariants([]);
-                      setShowAddProduct(true);
+                      startAddProduct();
                     }
                   }}
-                  className="bg-[#C0DBB8] text-white px-4 py-2 rounded-lg font-bold text-sm shadow-[2px_2px_0px_#DAADB0] active:translate-y-[1px] active:shadow-none"
+                  className="bg-[#C0DBB8] text-white px-4 py-2 rounded-lg font-bold text-sm shadow-[2px_2px_0px_#DAADB0] active:translate-y-[1px] active:shadow-none cursor-pointer"
                 >
                   {showAddProduct ? "Close Form" : "+ Add Product"}
                 </button>
               </div>
 
               {showAddProduct && (
-                <form onSubmit={handleAddProduct} className="bg-[#F4E9E7]/30 border-2 border-dashed border-[#DAADB0] p-5 rounded-xl mb-6 space-y-4">
-                  <div className="flex justify-between items-center pb-2 border-b border-dashed border-[#DAADB0]">
-                    <h4 className="font-black text-[#DAADB0] text-base">
-                      {editingProduct ? "✏️ Edit Product" : "✨ Create New Product"}
-                    </h4>
-                  </div>
+                <div ref={productFormRef} className="scroll-mt-6">
+                  <form onSubmit={handleAddProduct} className="bg-[#F4E9E7]/30 border-2 border-dashed border-[#DAADB0] p-5 rounded-xl mb-6 space-y-4">
+                    <div className="flex justify-between items-center pb-2 border-b border-dashed border-[#DAADB0]">
+                      <div>
+                        <h4 className="font-black text-[#DAADB0] text-base">
+                          {editingProduct ? `✏️ Edit Product: ${editingProduct.name}` : "✨ Create New Product"}
+                        </h4>
+                        {editingProduct && (
+                          <p className="text-[11px] text-stone-400 font-bold">Product ID: {editingProduct._id}</p>
+                        )}
+                      </div>
+                      <button 
+                        type="button" 
+                        onClick={closeProductForm}
+                        className="text-xs font-bold text-stone-400 hover:text-[#DAADB0] p-1"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Product Name</label>
-                      <input name="name" required placeholder="e.g. Handmade Crochet Bunny" defaultValue={editingProduct?.name || ""} className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Price (QR)</label>
-                      <input name="price" required type="number" placeholder="e.g. 120" defaultValue={editingProduct?.price || ""} className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="block text-xs font-bold text-[#DAADB0] mb-1">Description</label>
-                    <textarea name="description" required placeholder="Product Description..." defaultValue={editingProduct?.description || ""} className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0] min-h-[80px]" />
-                  </div>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Category</label>
-                      <select name="category" required defaultValue={editingProduct?.category || ""} className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0]">
-                        <option value="" disabled>Select Category</option>
-                        {categories.map(cat => (
-                          <option key={cat._id} value={cat.name}>{cat.name}</option>
-                        ))}
-                      </select>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Product Name *</label>
+                        <input 
+                          name="name" 
+                          required 
+                          placeholder="e.g. Handmade Crochet Bunny" 
+                          value={productName} 
+                          onChange={(e) => setProductName(e.target.value)} 
+                          className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0] font-bold text-stone-700" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Price (QR) *</label>
+                        <input 
+                          name="price" 
+                          required 
+                          type="number" 
+                          placeholder="e.g. 120" 
+                          value={productPrice} 
+                          onChange={(e) => setProductPrice(e.target.value)} 
+                          className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0] font-bold text-stone-700" 
+                        />
+                      </div>
                     </div>
                     
                     <div>
-                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">General Gallery Images (up to 5)</label>
-                      <div className="w-full bg-white border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0] flex items-center gap-2">
-                        <ImageIcon size={16} className="text-stone-400" />
-                        <input type="file" multiple accept="image/*" className="w-full text-xs" />
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Description *</label>
+                      <textarea 
+                        name="description" 
+                        required 
+                        placeholder="Product Description..." 
+                        value={productDescription} 
+                        onChange={(e) => setProductDescription(e.target.value)} 
+                        className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0] min-h-[80px] text-stone-600" 
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">Category *</label>
+                        <select 
+                          name="category" 
+                          required 
+                          value={productCategory} 
+                          onChange={(e) => setProductCategory(e.target.value)} 
+                          className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0] font-bold text-stone-700"
+                        >
+                          <option value="" disabled>Select Category</option>
+                          {categories.map(cat => (
+                            <option key={cat._id} value={cat.name}>{cat.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      
+                      <div>
+                        <label className="block text-xs font-bold text-[#DAADB0] mb-1">
+                          {editingProduct ? "Upload New General Images (optional)" : "General Gallery Images (up to 5)"}
+                        </label>
+                        <div className="w-full bg-white border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0] flex items-center gap-2">
+                          <ImageIcon size={16} className="text-stone-400" />
+                          <input type="file" multiple accept="image/*" className="w-full text-xs" />
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* COLOR VARIANTS SECTION */}
-                  <div className="bg-white border-2 border-dashed border-[#F4E9E7] rounded-xl p-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-[#DAADB0]/10 flex items-center justify-center text-[#DAADB0]">
-                          <Palette size={18} />
+                    {/* Show existing images if editing */}
+                    {editingProduct && existingImages.length > 0 && (
+                      <div className="bg-white p-3 rounded-lg border border-[#F4E9E7]">
+                        <p className="text-[11px] font-bold text-stone-400 uppercase mb-2">Current General Images:</p>
+                        <div className="flex flex-wrap gap-2">
+                          {existingImages.map((img, idx) => (
+                            <div key={idx} className="w-14 h-14 rounded-md border border-[#F4E9E7] overflow-hidden bg-[#F4E9E7]/30">
+                              <img src={img} alt="" className="w-full h-full object-cover" />
+                            </div>
+                          ))}
                         </div>
-                        <div>
-                          <p className="text-xs font-bold text-stone-700">Enable Color Variants</p>
-                          <p className="text-[11px] text-stone-400">Toggle ON to add specific colors and dedicated preview images</p>
+                        <p className="text-[10px] text-stone-400 italic mt-1.5">Leave the image file picker empty above if you wish to keep these current images.</p>
+                      </div>
+                    )}
+
+                    {/* COLOR VARIANTS SECTION */}
+                    <div className="bg-white border-2 border-dashed border-[#F4E9E7] rounded-xl p-4 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-lg bg-[#DAADB0]/10 flex items-center justify-center text-[#DAADB0]">
+                            <Palette size={18} />
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-stone-700">Enable Color Variants</p>
+                            <p className="text-[11px] text-stone-400">Toggle ON to add specific colors and dedicated preview images</p>
+                          </div>
                         </div>
+
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input 
+                            type="checkbox" 
+                            checked={hasColors} 
+                            onChange={(e) => {
+                              const enabled = e.target.checked;
+                              setHasColors(enabled);
+                              if (enabled && colorVariants.length === 0) {
+                                setColorVariants([{ name: "", image: "", colorCode: "#DAADB0" }]);
+                              }
+                            }} 
+                            className="sr-only peer" 
+                          />
+                          <div className="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#DAADB0]"></div>
+                        </label>
                       </div>
 
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          checked={hasColors} 
-                          onChange={(e) => {
-                            const enabled = e.target.checked;
-                            setHasColors(enabled);
-                            if (enabled && colorVariants.length === 0) {
-                              setColorVariants([{ name: "", image: "", colorCode: "#DAADB0" }]);
-                            }
-                          }} 
-                          className="sr-only peer" 
-                        />
-                        <div className="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#DAADB0]"></div>
-                      </label>
-                    </div>
+                      {hasColors && (
+                        <div className="pt-3 border-t border-dashed border-[#F4E9E7] space-y-3">
+                          <div className="space-y-3">
+                            {colorVariants.map((variant, idx) => (
+                              <div key={idx} className="bg-[#F4E9E7]/30 border border-[#F4E9E7] p-3 rounded-xl flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                                {/* Color Swatch Dot Picker */}
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[11px] font-bold text-stone-400">#{idx + 1}</span>
+                                  <input 
+                                    type="color" 
+                                    value={variant.colorCode || "#DAADB0"} 
+                                    onChange={(e) => handleVariantChange(idx, "colorCode", e.target.value)}
+                                    className="w-8 h-8 rounded-full border border-stone-200 cursor-pointer overflow-hidden p-0 bg-transparent shrink-0"
+                                    title="Choose color preview swatch"
+                                  />
+                                </div>
 
-                    {hasColors && (
-                      <div className="pt-3 border-t border-dashed border-[#F4E9E7] space-y-3">
-                        <div className="space-y-3">
-                          {colorVariants.map((variant, idx) => (
-                            <div key={idx} className="bg-[#F4E9E7]/30 border border-[#F4E9E7] p-3 rounded-xl flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                              {/* Color Swatch Dot Picker */}
-                              <div className="flex items-center gap-2">
-                                <span className="text-[11px] font-bold text-stone-400">#{idx + 1}</span>
-                                <input 
-                                  type="color" 
-                                  value={variant.colorCode || "#DAADB0"} 
-                                  onChange={(e) => handleVariantChange(idx, "colorCode", e.target.value)}
-                                  className="w-8 h-8 rounded-full border border-stone-200 cursor-pointer overflow-hidden p-0 bg-transparent shrink-0"
-                                  title="Choose color preview swatch"
-                                />
-                              </div>
+                                {/* Color Name */}
+                                <div className="flex-1 w-full">
+                                  <input 
+                                    type="text" 
+                                    placeholder="Color Name (e.g. Red, Sky Blue)" 
+                                    value={variant.name} 
+                                    onChange={(e) => handleVariantChange(idx, "name", e.target.value)}
+                                    className="w-full bg-white border border-[#F4E9E7] px-3 py-1.5 rounded-md text-xs font-bold text-stone-600 outline-none focus:border-[#DAADB0]" 
+                                  />
+                                </div>
 
-                              {/* Color Name */}
-                              <div className="flex-1 w-full">
-                                <input 
-                                  type="text" 
-                                  placeholder="Color Name (e.g. Red, Sky Blue)" 
-                                  value={variant.name} 
-                                  onChange={(e) => handleVariantChange(idx, "name", e.target.value)}
-                                  className="w-full bg-white border border-[#F4E9E7] px-3 py-1.5 rounded-md text-xs font-bold text-stone-600 outline-none focus:border-[#DAADB0]" 
-                                />
-                              </div>
-
-                              {/* Dedicated Variant Image */}
-                              <div className="flex items-center gap-2 w-full sm:w-auto">
-                                {(variant.previewUrl || variant.image) ? (
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-9 h-9 rounded-md border border-[#DAADB0] overflow-hidden bg-white shrink-0">
-                                      <img src={variant.previewUrl || variant.image} alt={variant.name} className="w-full h-full object-cover" />
+                                {/* Dedicated Variant Image */}
+                                <div className="flex items-center gap-2 w-full sm:w-auto">
+                                  {(variant.previewUrl || variant.image) ? (
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-9 h-9 rounded-md border border-[#DAADB0] overflow-hidden bg-white shrink-0">
+                                        <img src={variant.previewUrl || variant.image} alt={variant.name} className="w-full h-full object-cover" />
+                                      </div>
+                                      <label className="text-[11px] font-bold text-[#DAADB0] hover:underline cursor-pointer bg-white px-2 py-1 rounded border border-[#F4E9E7]">
+                                        Change
+                                        <input 
+                                          type="file" 
+                                          data-variant-file="true"
+                                          accept="image/*" 
+                                          className="sr-only" 
+                                          onChange={(e) => handleVariantFileChange(idx, e.target.files?.[0] || null)} 
+                                        />
+                                      </label>
                                     </div>
-                                    <label className="text-[11px] font-bold text-[#DAADB0] hover:underline cursor-pointer bg-white px-2 py-1 rounded border border-[#F4E9E7]">
-                                      Change
+                                  ) : (
+                                    <label className="flex items-center gap-1 text-[11px] font-bold text-[#DAADB0] hover:text-[#C8959A] bg-white border border-dashed border-[#DAADB0] px-3 py-1.5 rounded-md cursor-pointer transition-colors shrink-0">
+                                      <ImageIcon size={14} /> Upload Color Image
                                       <input 
                                         type="file" 
                                         data-variant-file="true"
@@ -806,48 +932,49 @@ export default function AdminDashboard() {
                                         onChange={(e) => handleVariantFileChange(idx, e.target.files?.[0] || null)} 
                                       />
                                     </label>
-                                  </div>
-                                ) : (
-                                  <label className="flex items-center gap-1 text-[11px] font-bold text-[#DAADB0] hover:text-[#C8959A] bg-white border border-dashed border-[#DAADB0] px-3 py-1.5 rounded-md cursor-pointer transition-colors shrink-0">
-                                    <ImageIcon size={14} /> Upload Color Image
-                                    <input 
-                                      type="file" 
-                                      data-variant-file="true"
-                                      accept="image/*" 
-                                      className="sr-only" 
-                                      onChange={(e) => handleVariantFileChange(idx, e.target.files?.[0] || null)} 
-                                    />
-                                  </label>
-                                )}
+                                  )}
 
-                                <button 
-                                  type="button" 
-                                  onClick={() => handleRemoveVariant(idx)} 
-                                  className="p-1.5 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors ml-auto sm:ml-0"
-                                  title="Remove color variant"
-                                >
-                                  <Trash2 size={16} />
-                                </button>
+                                  <button 
+                                    type="button" 
+                                    onClick={() => handleRemoveVariant(idx)} 
+                                    className="p-1.5 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors ml-auto sm:ml-0 cursor-pointer"
+                                    title="Remove color variant"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          ))}
-                        </div>
+                            ))}
+                          </div>
 
-                        <button 
-                          type="button" 
-                          onClick={handleAddVariant} 
-                          className="flex items-center gap-1.5 text-xs font-bold text-[#C0DBB8] hover:text-[#A8C89E] bg-white border-2 border-dashed border-[#C0DBB8] px-4 py-2 rounded-lg transition-colors cursor-pointer"
-                        >
-                          <Plus size={14} /> Add Another Color Variant
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  
-                  <button type="submit" className="bg-[#DAADB0] text-white px-6 py-2.5 rounded-lg font-bold shadow-[2px_2px_0px_#C0DBB8] w-full mt-2 text-sm hover:bg-[#C8959A] transition-all">
-                    {editingProduct ? "Save Changes" : "Save Product"}
-                  </button>
-                </form>
+                          <button 
+                            type="button" 
+                            onClick={handleAddVariant} 
+                            className="flex items-center gap-1.5 text-xs font-bold text-[#C0DBB8] hover:text-[#A8C89E] bg-white border-2 border-dashed border-[#C0DBB8] px-4 py-2 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Plus size={14} /> Add Another Color Variant
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex gap-3 pt-2">
+                      <button 
+                        type="submit" 
+                        className="flex-1 bg-[#DAADB0] text-white px-6 py-2.5 rounded-lg font-bold shadow-[2px_2px_0px_#C0DBB8] text-sm hover:bg-[#C8959A] transition-all cursor-pointer"
+                      >
+                        {editingProduct ? "Save Changes" : "Save Product"}
+                      </button>
+                      <button 
+                        type="button" 
+                        onClick={closeProductForm} 
+                        className="bg-stone-200 text-stone-600 px-5 py-2.5 rounded-lg font-bold hover:bg-stone-300 transition-colors text-sm cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -871,17 +998,13 @@ export default function AdminDashboard() {
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button 
-                        onClick={() => {
-                          setEditingProduct(prod);
-                          setHasColors(!!prod.hasColors || (Array.isArray(prod.colors) && prod.colors.length > 0));
-                          setColorVariants(Array.isArray(prod.colors) ? prod.colors.map((c: any) => ({ name: c.name, image: c.image, colorCode: c.colorCode || "#DAADB0" })) : []);
-                          setShowAddProduct(true);
-                        }} 
-                        className="p-2 text-[#DAADB0] hover:text-[#C0DBB8] hover:bg-[#F4E9E7]/50 rounded-md transition-colors"
+                        onClick={() => startEditProduct(prod)} 
+                        className="p-2 text-[#DAADB0] hover:text-[#C0DBB8] hover:bg-[#F4E9E7]/50 rounded-md transition-colors cursor-pointer"
+                        title="Edit product"
                       >
                         <Edit2 size={16} />
                       </button>
-                      <button onClick={() => handleDeleteProduct(prod._id)} className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors">
+                      <button onClick={() => handleDeleteProduct(prod._id)} className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors cursor-pointer" title="Delete product">
                         <Trash2 size={16} />
                       </button>
                     </div>
