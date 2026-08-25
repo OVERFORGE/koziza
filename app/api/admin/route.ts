@@ -378,6 +378,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, projects });
   }
 
+  // ======================
+  // ALL PRODUCT REVIEWS
+  // ======================
+  if (action === "all-reviews") {
+    const reviewModel = (await import("@/models/reviewModel")).default;
+    const reviews = await reviewModel
+      .find({})
+      .sort({ date: -1 })
+      .populate("productId", "name image price");
+    return NextResponse.json({ success: true, reviews });
+  }
+
+  // ======================
+  // DELETE REVIEW
+  // ======================
+  if (action === "delete-review") {
+    const id = form.get("id");
+    const reviewModel = (await import("@/models/reviewModel")).default;
+    await reviewModel.findByIdAndDelete(id);
+    return NextResponse.json({ success: true, message: "Review deleted" });
+  }
+
   // INVALID
   return NextResponse.json({ success: false, message: "Invalid action" });
 }

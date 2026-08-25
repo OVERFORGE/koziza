@@ -74,3 +74,25 @@ export const updateOrderStatusApi = (orderId: string, status: string, token: str
     { action: "updateStatus", orderId, status },
     { headers: { token } }
   );
+
+// ---------- REVIEWS ----------
+export const fetchProductReviews = (productId: string) =>
+  api.get<{ success: boolean; data: any[]; stats: { total: number; average: number; ratingCounts: Record<number, number> } }>(
+    `/api/reviewRoute?productId=${productId}`
+  );
+
+export const createProductReview = (data: {
+  productId: string;
+  userName: string;
+  userEmail?: string;
+  rating: number;
+  comment: string;
+  image?: string;
+}) => api.post<{ success: boolean; message: string; data: any }>("/api/reviewRoute", data);
+
+export const likeProductReview = (reviewId: string, action: "like" | "unlike" = "like") =>
+  api.patch<{ success: boolean; data: any }>("/api/reviewRoute", { reviewId, action });
+
+export const deleteProductReview = (reviewId: string) =>
+  api.delete<{ success: boolean; message: string }>(`/api/reviewRoute?id=${reviewId}`);
+

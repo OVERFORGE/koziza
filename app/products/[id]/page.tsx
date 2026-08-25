@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Leaf } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import ProductReviews from "@/components/ProductReviews";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -204,6 +205,9 @@ export default function ProductDetailPage() {
 
         </div>
       </WindowBox>
+
+      {/* Customer Reviews & Comments Section */}
+      <ProductReviews productId={product._id} productName={product.name} />
     </div>
   );
 }

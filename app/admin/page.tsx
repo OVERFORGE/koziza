@@ -5,7 +5,7 @@ import { AppContext } from "@/context/AppContext";
 import { getAllOrdersApi, updateOrderStatusApi, fetchProducts } from "@/lib/api";
 import { WindowBox } from "@/components/WindowBox";
 import { useToast } from "@/context/ToastContext";
-import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen, Settings, Users, Palette, LogOut, Lock, Plus, PlusCircle, X } from "lucide-react";
+import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen, Settings, Users, Palette, LogOut, Lock, Plus, PlusCircle, X, MessageSquareHeart, Star, Heart } from "lucide-react";
 import axios from "axios";
 import dynamic from "next/dynamic";
 
@@ -26,10 +26,11 @@ export default function AdminDashboard() {
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [newAdminPassword, setNewAdminPassword] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "guestbook" | "services" | "requests" | "messages" | "settings" | "admins" | "portfolio">("orders");
+  const [activeTab, setActiveTab] = useState<"orders" | "products" | "categories" | "reviews" | "guestbook" | "services" | "requests" | "messages" | "settings" | "admins" | "portfolio">("orders");
   const [orders, setOrders] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [productReviews, setProductReviews] = useState<any[]>([]);
   const [guestbookEntries, setGuestbookEntries] = useState<any[]>([]);
   const [commissionServices, setCommissionServices] = useState<any[]>([]);
   const [commissionRequests, setCommissionRequests] = useState<any[]>([]);
@@ -115,6 +116,11 @@ export default function AdminDashboard() {
       const portRes = await axios.post<any>("/api/admin", portFd);
       if (portRes.data.success) setPortfolioProjects(portRes.data.projects);
 
+      const revFd = new FormData();
+      revFd.append("action", "all-reviews");
+      const revRes = await axios.post<any>("/api/admin", revFd);
+      if (revRes.data.success) setProductReviews(revRes.data.reviews || []);
+
       const settingsRes = await axios.get<any>("/api/settingsRoute?key=artistLocation");
       if (settingsRes.data.success && settingsRes.data.data) setArtistLocation(settingsRes.data.data);
     } catch (e) {
@@ -188,6 +194,24 @@ export default function AdminDashboard() {
       fetchAdminData();
     } catch (e) {
       showToast("Failed to delete", "error");
+    }
+  };
+
+  const handleDeleteReview = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this customer review?")) return;
+    try {
+      const fd = new FormData();
+      fd.append("action", "delete-review");
+      fd.append("id", id);
+      const res = await axios.post<any>("/api/admin", fd);
+      if (res.data.success) {
+        showToast("Review deleted!", "success");
+        fetchAdminData();
+      } else {
+        showToast(res.data.message || "Failed to delete review", "error");
+      }
+    } catch (e) {
+      showToast("Failed to delete review", "error");
     }
   };
 
@@ -592,6 +616,12 @@ export default function AdminDashboard() {
               className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "categories" ? "bg-[#E0BBE4] text-white border-[#E0BBE4]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
             >
               <FolderPlus size={16} /> Manage Categories
+            </button>
+            <button 
+              onClick={() => setActiveTab("reviews")}
+              className={`px-4 py-2 font-bold rounded-lg border-2 transition-colors flex items-center gap-2 ${activeTab === "reviews" ? "bg-[#DAADB0] text-white border-[#DAADB0]" : "bg-white text-stone-400 border-[#F4E9E7]"}`}
+            >
+              <MessageSquareHeart size={16} /> Product Reviews
             </button>
             <button 
               onClick={() => setActiveTab("guestbook")}
@@ -1010,6 +1040,100 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "reviews" && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h3 className="font-black text-[#DAADB0] text-lg">Product Reviews & Comments</h3>
+                  <p className="text-xs text-stone-400 font-bold">Total: {productReviews.length} reviews across all products</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {productReviews.length === 0 ? (
+                  <p className="text-stone-400 font-bold text-center py-12">No customer reviews found.</p>
+                ) : (
+                  productReviews.map((rev) => (
+                    <div
+                      key={rev._id}
+                      className="bg-white border-2 border-[#F4E9E7] p-5 rounded-2xl flex flex-col md:flex-row justify-between items-start gap-4 shadow-sm"
+                    >
+                      {/* Left: Product & Reviewer info */}
+                      <div className="flex-1 space-y-2">
+                        {/* Product reference */}
+                        {rev.productId && (
+                          <div className="flex items-center gap-2 bg-[#F4E9E7]/40 px-3 py-1.5 rounded-lg w-fit border border-[#F4E9E7]">
+                            {rev.productId.image && (
+                              <div className="w-6 h-6 rounded overflow-hidden bg-white shrink-0 border border-[#F4E9E7]">
+                                <img src={rev.productId.image} alt="" className="w-full h-full object-cover" />
+                              </div>
+                            )}
+                            <span className="text-xs font-bold text-[#DAADB0]">{rev.productId.name}</span>
+                            <span className="text-[10px] text-stone-400 font-bold">({rev.productId.price} QR)</span>
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2">
+                          <span className="font-black text-stone-700 text-sm">{rev.userName}</span>
+                          {rev.userEmail && (
+                            <span className="text-xs text-stone-400 font-medium">({rev.userEmail})</span>
+                          )}
+                          <span className="text-xs text-stone-300">•</span>
+                          <span className="text-xs text-stone-400 font-bold">
+                            {new Date(rev.date).toLocaleString()}
+                          </span>
+                        </div>
+
+                        {/* Stars */}
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              size={14}
+                              className={s <= rev.rating ? "fill-[#FEF08A] text-[#DAADB0]" : "text-stone-200"}
+                            />
+                          ))}
+                          <span className="text-xs font-bold text-[#DAADB0] ml-1.5">{rev.rating} / 5</span>
+                        </div>
+
+                        <p className="text-sm text-stone-600 whitespace-pre-wrap font-medium">{rev.comment}</p>
+
+                        {/* Attached customer photo */}
+                        {rev.image && (
+                          <div className="mt-2">
+                            <p className="text-[10px] font-bold text-stone-400 uppercase mb-1">Attached Photo:</p>
+                            <a href={rev.image} target="_blank" rel="noopener noreferrer" className="inline-block">
+                              <img
+                                src={rev.image}
+                                alt="Customer review"
+                                className="w-20 h-20 rounded-xl border-2 border-[#DAADB0] object-cover hover:scale-105 transition-transform"
+                              />
+                            </a>
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2 pt-1 text-xs text-stone-400 font-bold">
+                          <span className="flex items-center gap-1 text-[#DAADB0]">
+                            <Heart size={12} className="fill-[#DAADB0]" /> {rev.likes || 0} likes
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Delete action */}
+                      <button
+                        onClick={() => handleDeleteReview(rev._id)}
+                        className="p-2.5 text-red-300 hover:text-white hover:bg-red-400 rounded-xl transition-colors shrink-0 cursor-pointer self-start"
+                        title="Delete Review"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
