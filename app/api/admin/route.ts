@@ -138,10 +138,24 @@ export async function POST(req: Request) {
       }
     }
 
-    if (!name || !price || !description || !category || uploadedImages.length === 0) {
+    // Check for color variants
+    const hasColors = form.get("hasColors") === "true";
+    let colors: any[] = [];
+    const colorsRaw = form.get("colors") as string | null;
+    if (colorsRaw) {
+      try {
+        const parsed = JSON.parse(colorsRaw);
+        if (Array.isArray(parsed)) colors = parsed;
+      } catch {}
+    }
+
+    const primaryImage = uploadedImages[0] || (colors.length > 0 ? colors[0].image : "");
+    const allImages = uploadedImages.length > 0 ? uploadedImages : colors.map((c: any) => c.image).filter(Boolean);
+
+    if (!name || !price || !description || !category || (!primaryImage && allImages.length === 0)) {
       return NextResponse.json({
         success: false,
-        message: "All fields and at least one image are required",
+        message: "All fields and at least one image or color variant image are required",
       });
     }
 
@@ -149,9 +163,11 @@ export async function POST(req: Request) {
       name,
       price,
       description,
-      image: uploadedImages[0], // primary thumbnail
-      images: uploadedImages, // all images
+      image: primaryImage, // primary thumbnail
+      images: allImages, // all images
       category,
+      hasColors,
+      colors,
       date: Date.now(),
     } as any);
 
@@ -165,7 +181,7 @@ export async function POST(req: Request) {
   // ALL PRODUCTS
   // ======================
   if (action === "all-products") {
-    const products = await productModel.find({}).select("-date");
+    const products = await productModel.find({}).sort({ date: -1 });
     return NextResponse.json({ success: true, products });
   }
 
@@ -208,9 +224,28 @@ export async function POST(req: Request) {
       date: Date.now(),
     };
 
+    const hasColorsRaw = form.get("hasColors");
+    if (hasColorsRaw !== null) {
+      updateData.hasColors = hasColorsRaw === "true";
+    }
+
+    const colorsRaw = form.get("colors") as string | null;
+    if (colorsRaw !== null) {
+      try {
+        const parsed = JSON.parse(colorsRaw);
+        if (Array.isArray(parsed)) updateData.colors = parsed;
+      } catch {}
+    }
+
     if (uploadedImages.length > 0) {
       updateData.image = uploadedImages[0];
       updateData.images = uploadedImages;
+    } else if (updateData.colors && updateData.colors.length > 0) {
+      // If no new images uploaded but colors exist and no primary image, ensure image is set
+      const current = await productModel.findById(id);
+      if (!current?.image && updateData.colors[0]?.image) {
+        updateData.image = updateData.colors[0].image;
+      }
     }
 
     await productModel.findByIdAndUpdate(id, updateData);

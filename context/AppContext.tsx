@@ -10,10 +10,10 @@ import { Product } from "@/types/product";
 interface AppContextType {
   token: string;
   setToken: (v: string) => void;
-  products: any[];
+  products: Product[];
   cartProducts: Record<string, number>;
-  addToCart: (id: string) => void;
-  removeFromCart: (id: string) => void;
+  addToCart: (id: string, color?: string) => void;
+  removeFromCart: (cartKey: string) => void;
   totalCartProducts: number;
   showLogin: boolean;
   setShowLogin: (v: boolean) => void;
@@ -54,22 +54,28 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   // ---------- CART ----------
-  const addToCart = async (itemId: string) => {
+  const addToCart = async (itemId: string, color?: string) => {
+    const cartKey = color ? `${itemId}:::${color}` : itemId;
     setCartProducts((prev) => ({
       ...prev,
-      [itemId]: (prev[itemId] || 0) + 1,
+      [cartKey]: (prev[cartKey] || 0) + 1,
     }));
 
-    if (token) await addToCartApi(itemId, token);
+    if (token) await addToCartApi(cartKey, token);
   };
 
-  const removeFromCart = async (itemId: string) => {
-    setCartProducts((prev) => ({
-      ...prev,
-      [itemId]: Math.max((prev[itemId] || 1) - 1, 0),
-    }));
+  const removeFromCart = async (cartKey: string) => {
+    setCartProducts((prev) => {
+      const updated = { ...prev };
+      if ((updated[cartKey] || 0) > 1) {
+        updated[cartKey] -= 1;
+      } else {
+        delete updated[cartKey];
+      }
+      return updated;
+    });
 
-    if (token) await removeFromCartApi(itemId, token);
+    if (token) await removeFromCartApi(cartKey, token);
   };
 
   const totalCartProducts = Object.values(cartProducts).reduce(

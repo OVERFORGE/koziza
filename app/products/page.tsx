@@ -90,7 +90,13 @@ function ProductsContent() {
                 
                 <div className="flex items-center justify-between mt-2 pt-2 border-t border-dashed border-stone-100">
                   <span className="font-black text-[#DAADB0]">QR {product.price}</span>
-                  <button onClick={() => addToCart(product._id)} className="bg-[#C0DBB8] text-white text-[11px] px-3 py-1.5 rounded hover:bg-[#A8C89E] transition-colors font-bold flex items-center gap-1 shadow-sm cursor-pointer z-10 active:translate-y-[1px]">
+                  <button 
+                    onClick={() => {
+                      const defaultColor = (product.hasColors && product.colors && product.colors.length > 0) ? product.colors[0].name : undefined;
+                      addToCart(product._id, defaultColor);
+                    }} 
+                    className="bg-[#C0DBB8] text-white text-[11px] px-3 py-1.5 rounded hover:bg-[#A8C89E] transition-colors font-bold flex items-center gap-1 shadow-sm cursor-pointer z-10 active:translate-y-[1px]"
+                  >
                     Add +
                   </button>
                 </div>

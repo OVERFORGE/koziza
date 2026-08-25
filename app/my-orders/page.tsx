@@ -106,15 +106,34 @@ export default function MyOrdersPage() {
                   <div className="space-y-3">
                     {order.items.map((item: any, idx: number) => {
                       const productDetails = products.find(p => p._id === item.product);
+                      const colorVariant = (item.color && productDetails?.colors) 
+                        ? productDetails.colors.find((c: any) => c.name === item.color) 
+                        : null;
+                      const itemImg = colorVariant?.image || productDetails?.image;
+
                       return (
                         <div key={idx} className="flex items-center justify-between text-sm">
                           <div className="flex items-center gap-3">
-                            <span className="font-bold text-stone-600">{productDetails?.name || 'Product'}</span>
-                            <span className="text-xs text-stone-400 bg-[#F4E9E7] px-2 py-0.5 rounded-md font-bold">x{item.quantity}</span>
+                            {itemImg && (
+                              <div className="w-8 h-8 rounded-md border border-[#F4E9E7] overflow-hidden bg-white shrink-0">
+                                <img src={itemImg} alt="" className="w-full h-full object-cover" />
+                              </div>
+                            )}
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                              <span className="font-bold text-stone-600">{productDetails?.name || 'Product'}</span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs text-stone-400 bg-[#F4E9E7] px-2 py-0.5 rounded-md font-bold">x{item.quantity}</span>
+                                {item.color && (
+                                  <span className="text-[10px] bg-[#DAADB0]/10 text-[#DAADB0] font-black px-2 py-0.5 rounded-full flex items-center gap-1">
+                                    🎨 {item.color}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           </div>
                           <span className="font-black text-[#DAADB0]">{productDetails ? productDetails.price * item.quantity : 0} QR</span>
                         </div>
-                      )
+                      );
                     })}
                   </div>
 

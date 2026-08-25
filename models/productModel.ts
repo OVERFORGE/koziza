@@ -8,6 +8,14 @@ const productSchema = new mongoose.Schema(
     image: { type: String, required: true },
     images: { type: [String], default: [] },
     category: { type: String, required: true },
+    hasColors: { type: Boolean, default: false },
+    colors: [
+      {
+        name: { type: String, required: true },
+        image: { type: String, required: true },
+        colorCode: { type: String },
+      },
+    ],
     date: { type: Date, default: Date.now },
   },
   { minimize: false }

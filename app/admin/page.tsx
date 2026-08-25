@@ -5,7 +5,7 @@ import { AppContext } from "@/context/AppContext";
 import { getAllOrdersApi, updateOrderStatusApi, fetchProducts } from "@/lib/api";
 import { WindowBox } from "@/components/WindowBox";
 import { useToast } from "@/context/ToastContext";
-import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen, Settings, Users, Palette, LogOut, Lock } from "lucide-react";
+import { PackageOpen, PackagePlus, Edit2, Trash2, FolderPlus, Image as ImageIcon, BookOpen, Settings, Users, Palette, LogOut, Lock, Plus, PlusCircle, X } from "lucide-react";
 import axios from "axios";
 import dynamic from "next/dynamic";
 
@@ -76,6 +76,8 @@ export default function AdminDashboard() {
   // New Product Form State
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [hasColors, setHasColors] = useState(false);
+  const [colorVariants, setColorVariants] = useState<Array<{ name: string; image: string; colorCode?: string; file?: File; previewUrl?: string }>>([]);
   
   const fetchAdminData = async () => {
     setLoading(true);
@@ -183,14 +185,85 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleAddVariant = () => {
+    setColorVariants((prev) => [...prev, { name: "", image: "", colorCode: "#DAADB0" }]);
+  };
+
+  const handleRemoveVariant = (index: number) => {
+    setColorVariants((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleVariantChange = (index: number, field: string, value: any) => {
+    setColorVariants((prev) => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
+  };
+
+  const handleVariantFileChange = (index: number, file: File | null) => {
+    if (!file) return;
+    const previewUrl = URL.createObjectURL(file);
+    setColorVariants((prev) => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], file, previewUrl };
+      return updated;
+    });
+  };
+
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
       const form = e.target as HTMLFormElement;
+
+      // Handle color variants uploads if enabled
+      let finalColors: Array<{ name: string; image: string; colorCode?: string }> = [];
+      if (hasColors) {
+        if (colorVariants.length === 0) {
+          showToast("Please add at least one color variant or disable color variants", "error");
+          setLoading(false);
+          return;
+        }
+
+        for (let i = 0; i < colorVariants.length; i++) {
+          const variant = colorVariants[i];
+          if (!variant.name.trim()) {
+            showToast(`Color name is required for variant #${i + 1}`, "error");
+            setLoading(false);
+            return;
+          }
+
+          let variantImageUrl = variant.image;
+          if (variant.file) {
+            const imgForm = new FormData();
+            imgForm.append("file", variant.file);
+            const uploadRes = await axios.post<any>("/api/uploadRoute", imgForm);
+            if (uploadRes.data.success && uploadRes.data.url) {
+              variantImageUrl = uploadRes.data.url;
+            } else {
+              showToast(`Failed to upload image for color variant: ${variant.name}`, "error");
+              setLoading(false);
+              return;
+            }
+          }
+
+          if (!variantImageUrl) {
+            showToast(`Image is required for color variant: ${variant.name}`, "error");
+            setLoading(false);
+            return;
+          }
+
+          finalColors.push({
+            name: variant.name.trim(),
+            image: variantImageUrl,
+            colorCode: variant.colorCode || "#DAADB0",
+          });
+        }
+      }
       
-      // Upload images one-by-one to stay within Vercel's 4.5MB body limit
-      const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
+      // Upload general product images one-by-one to stay within Vercel's 4.5MB body limit
+      const fileInput = form.querySelector('input[type="file"]:not([data-variant-file])') as HTMLInputElement;
       const uploadedUrls: string[] = [];
       if (fileInput && fileInput.files && fileInput.files.length > 0) {
         const files = Array.from(fileInput.files).slice(0, 5);
@@ -206,8 +279,6 @@ export default function AdminDashboard() {
 
       // Now send only text data + image URLs to the admin API
       const formData = new FormData(form);
-      // Remove the raw file input to keep the payload small
-      formData.delete("");
       
       if (editingProduct) {
         formData.append("action", "change-detail");
@@ -218,6 +289,8 @@ export default function AdminDashboard() {
 
       // Pass uploaded Cloudinary URLs as JSON string
       formData.append("imageUrls", JSON.stringify(uploadedUrls));
+      formData.append("hasColors", hasColors ? "true" : "false");
+      formData.append("colors", JSON.stringify(finalColors));
 
       await axios.post("/api/admin", formData, {
         headers: { "Content-Type": "multipart/form-data" }
@@ -226,6 +299,8 @@ export default function AdminDashboard() {
       showToast(`Product ${editingProduct ? "updated" : "added"}!`, "success");
       setShowAddProduct(false);
       setEditingProduct(null);
+      setHasColors(false);
+      setColorVariants([]);
       fetchAdminData();
     } catch (e: any) {
       showToast(e?.response?.data?.message || "Failed to save product", "error");
@@ -508,11 +583,11 @@ export default function AdminDashboard() {
               {orders.length === 0 ? <p className="text-stone-400 font-bold">No orders found.</p> : null}
               {orders.map(order => (
                 <div key={order._id} className="bg-white border-2 border-dashed border-[#F4E9E7] p-4 rounded-xl flex flex-col md:flex-row justify-between gap-4">
-                  <div>
+                  <div className="flex-1">
                     <p className="text-xs font-bold text-stone-400 uppercase">Order #{order._id}</p>
                     <p className="font-bold text-[#DAADB0] mb-2">{new Date(order.date).toLocaleString()}</p>
                     <p className="text-sm font-black text-stone-600 mb-1">{order.amount} QR</p>
-                    <div className="text-xs text-stone-500">
+                    <div className="text-xs text-stone-500 mb-3">
                       <p><b>Customer:</b> {order.address.firstName} {order.address.lastName}</p>
                       <p><b>Email:</b> {order.address.email}</p>
                       <p><b>Phone:</b> {order.address.phone}</p>
@@ -522,6 +597,28 @@ export default function AdminDashboard() {
                         <p className="mt-2 text-stone-500 text-xs"><b>Delivery Address:</b> {order.address.fullAddress}</p>
                       )}
                     </div>
+
+                    {order.items && order.items.length > 0 && (
+                      <div className="pt-2 border-t border-dashed border-[#F4E9E7]">
+                        <p className="text-[11px] font-bold text-stone-400 uppercase mb-1.5">Ordered Items:</p>
+                        <div className="flex flex-wrap gap-2">
+                          {order.items.map((item: any, idx: number) => {
+                            const prod = products.find(p => p._id === item.product);
+                            return (
+                              <div key={idx} className="bg-[#F4E9E7]/40 border border-[#F4E9E7] px-2.5 py-1 rounded-md text-xs text-stone-600 flex items-center gap-1.5">
+                                <span className="font-bold">{prod?.name || "Product"}</span>
+                                <span className="text-stone-400 text-[10px]">x{item.quantity}</span>
+                                {item.color && (
+                                  <span className="bg-[#DAADB0] text-white text-[10px] font-black px-1.5 py-0.5 rounded-full flex items-center gap-1">
+                                    🎨 {item.color}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-col gap-2 min-w-[200px]">
                     <label className="text-xs font-bold text-[#DAADB0]">Update Status</label>
@@ -572,8 +669,17 @@ export default function AdminDashboard() {
                 <h3 className="font-black text-[#C0DBB8] text-lg">Store Inventory</h3>
                 <button 
                   onClick={() => {
-                    setEditingProduct(null);
-                    setShowAddProduct(!showAddProduct);
+                    if (showAddProduct && !editingProduct) {
+                      setShowAddProduct(false);
+                      setEditingProduct(null);
+                      setHasColors(false);
+                      setColorVariants([]);
+                    } else {
+                      setEditingProduct(null);
+                      setHasColors(false);
+                      setColorVariants([]);
+                      setShowAddProduct(true);
+                    }
                   }}
                   className="bg-[#C0DBB8] text-white px-4 py-2 rounded-lg font-bold text-sm shadow-[2px_2px_0px_#DAADB0] active:translate-y-[1px] active:shadow-none"
                 >
@@ -582,31 +688,163 @@ export default function AdminDashboard() {
               </div>
 
               {showAddProduct && (
-                <form onSubmit={handleAddProduct} className="bg-[#F4E9E7]/30 border-2 border-dashed border-[#DAADB0] p-4 rounded-xl mb-6 space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <input name="name" required placeholder="Product Name" defaultValue={editingProduct?.name || ""} className="w-full bg-white border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
-                    <input name="price" required type="number" placeholder="Price (QR)" defaultValue={editingProduct?.price || ""} className="w-full bg-white border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
+                <form onSubmit={handleAddProduct} className="bg-[#F4E9E7]/30 border-2 border-dashed border-[#DAADB0] p-5 rounded-xl mb-6 space-y-4">
+                  <div className="flex justify-between items-center pb-2 border-b border-dashed border-[#DAADB0]">
+                    <h4 className="font-black text-[#DAADB0] text-base">
+                      {editingProduct ? "✏️ Edit Product" : "✨ Create New Product"}
+                    </h4>
                   </div>
-                  
-                  <textarea name="description" required placeholder="Product Description" defaultValue={editingProduct?.description || ""} className="w-full bg-white border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0] min-h-[80px]" />
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <select name="category" required defaultValue={editingProduct?.category || ""} className="w-full bg-white border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0]">
-                      <option value="" disabled>Select Category</option>
-                      {categories.map(cat => (
-                        <option key={cat._id} value={cat.name}>{cat.name}</option>
-                      ))}
-                    </select>
-                    
-                    <div className="w-full bg-white border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0] flex items-center gap-2">
-                      <ImageIcon size={16} className="text-stone-400" />
-                      <input type="file" multiple accept="image/*" className="w-full text-xs" />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Product Name</label>
+                      <input name="name" required placeholder="e.g. Handmade Crochet Bunny" defaultValue={editingProduct?.name || ""} className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Price (QR)</label>
+                      <input name="price" required type="number" placeholder="e.g. 120" defaultValue={editingProduct?.price || ""} className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0]" />
                     </div>
                   </div>
                   
-                  <p className="text-xs text-stone-400 italic mb-2">Note: You can select up to 5 images. The first image will be the main thumbnail. (Leave blank if editing and you don't want to change images).</p>
+                  <div>
+                    <label className="block text-xs font-bold text-[#DAADB0] mb-1">Description</label>
+                    <textarea name="description" required placeholder="Product Description..." defaultValue={editingProduct?.description || ""} className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0] min-h-[80px]" />
+                  </div>
                   
-                  <button type="submit" className="bg-[#DAADB0] text-white px-6 py-2 rounded-lg font-bold shadow-[2px_2px_0px_#C0DBB8] w-full mt-2 text-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">Category</label>
+                      <select name="category" required defaultValue={editingProduct?.category || ""} className="w-full bg-white border border-[#F4E9E7] p-2.5 rounded-md text-sm outline-none focus:border-[#DAADB0]">
+                        <option value="" disabled>Select Category</option>
+                        {categories.map(cat => (
+                          <option key={cat._id} value={cat.name}>{cat.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    <div>
+                      <label className="block text-xs font-bold text-[#DAADB0] mb-1">General Gallery Images (up to 5)</label>
+                      <div className="w-full bg-white border border-[#F4E9E7] p-2 rounded-md text-sm outline-none focus:border-[#DAADB0] flex items-center gap-2">
+                        <ImageIcon size={16} className="text-stone-400" />
+                        <input type="file" multiple accept="image/*" className="w-full text-xs" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* COLOR VARIANTS SECTION */}
+                  <div className="bg-white border-2 border-dashed border-[#F4E9E7] rounded-xl p-4 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-lg bg-[#DAADB0]/10 flex items-center justify-center text-[#DAADB0]">
+                          <Palette size={18} />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-stone-700">Enable Color Variants</p>
+                          <p className="text-[11px] text-stone-400">Toggle ON to add specific colors and dedicated preview images</p>
+                        </div>
+                      </div>
+
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input 
+                          type="checkbox" 
+                          checked={hasColors} 
+                          onChange={(e) => {
+                            const enabled = e.target.checked;
+                            setHasColors(enabled);
+                            if (enabled && colorVariants.length === 0) {
+                              setColorVariants([{ name: "", image: "", colorCode: "#DAADB0" }]);
+                            }
+                          }} 
+                          className="sr-only peer" 
+                        />
+                        <div className="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#DAADB0]"></div>
+                      </label>
+                    </div>
+
+                    {hasColors && (
+                      <div className="pt-3 border-t border-dashed border-[#F4E9E7] space-y-3">
+                        <div className="space-y-3">
+                          {colorVariants.map((variant, idx) => (
+                            <div key={idx} className="bg-[#F4E9E7]/30 border border-[#F4E9E7] p-3 rounded-xl flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                              {/* Color Swatch Dot Picker */}
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-bold text-stone-400">#{idx + 1}</span>
+                                <input 
+                                  type="color" 
+                                  value={variant.colorCode || "#DAADB0"} 
+                                  onChange={(e) => handleVariantChange(idx, "colorCode", e.target.value)}
+                                  className="w-8 h-8 rounded-full border border-stone-200 cursor-pointer overflow-hidden p-0 bg-transparent shrink-0"
+                                  title="Choose color preview swatch"
+                                />
+                              </div>
+
+                              {/* Color Name */}
+                              <div className="flex-1 w-full">
+                                <input 
+                                  type="text" 
+                                  placeholder="Color Name (e.g. Red, Sky Blue)" 
+                                  value={variant.name} 
+                                  onChange={(e) => handleVariantChange(idx, "name", e.target.value)}
+                                  className="w-full bg-white border border-[#F4E9E7] px-3 py-1.5 rounded-md text-xs font-bold text-stone-600 outline-none focus:border-[#DAADB0]" 
+                                />
+                              </div>
+
+                              {/* Dedicated Variant Image */}
+                              <div className="flex items-center gap-2 w-full sm:w-auto">
+                                {(variant.previewUrl || variant.image) ? (
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-9 h-9 rounded-md border border-[#DAADB0] overflow-hidden bg-white shrink-0">
+                                      <img src={variant.previewUrl || variant.image} alt={variant.name} className="w-full h-full object-cover" />
+                                    </div>
+                                    <label className="text-[11px] font-bold text-[#DAADB0] hover:underline cursor-pointer bg-white px-2 py-1 rounded border border-[#F4E9E7]">
+                                      Change
+                                      <input 
+                                        type="file" 
+                                        data-variant-file="true"
+                                        accept="image/*" 
+                                        className="sr-only" 
+                                        onChange={(e) => handleVariantFileChange(idx, e.target.files?.[0] || null)} 
+                                      />
+                                    </label>
+                                  </div>
+                                ) : (
+                                  <label className="flex items-center gap-1 text-[11px] font-bold text-[#DAADB0] hover:text-[#C8959A] bg-white border border-dashed border-[#DAADB0] px-3 py-1.5 rounded-md cursor-pointer transition-colors shrink-0">
+                                    <ImageIcon size={14} /> Upload Color Image
+                                    <input 
+                                      type="file" 
+                                      data-variant-file="true"
+                                      accept="image/*" 
+                                      className="sr-only" 
+                                      onChange={(e) => handleVariantFileChange(idx, e.target.files?.[0] || null)} 
+                                    />
+                                  </label>
+                                )}
+
+                                <button 
+                                  type="button" 
+                                  onClick={() => handleRemoveVariant(idx)} 
+                                  className="p-1.5 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors ml-auto sm:ml-0"
+                                  title="Remove color variant"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <button 
+                          type="button" 
+                          onClick={handleAddVariant} 
+                          className="flex items-center gap-1.5 text-xs font-bold text-[#C0DBB8] hover:text-[#A8C89E] bg-white border-2 border-dashed border-[#C0DBB8] px-4 py-2 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <Plus size={14} /> Add Another Color Variant
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <button type="submit" className="bg-[#DAADB0] text-white px-6 py-2.5 rounded-lg font-bold shadow-[2px_2px_0px_#C0DBB8] w-full mt-2 text-sm hover:bg-[#C8959A] transition-all">
                     {editingProduct ? "Save Changes" : "Save Product"}
                   </button>
                 </form>
@@ -616,18 +854,27 @@ export default function AdminDashboard() {
                 {products.map(prod => (
                   <div key={prod._id} className="bg-white border-2 border-[#F4E9E7] p-4 rounded-xl flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-[#F4E9E7]/50 rounded-md flex items-center justify-center text-xl overflow-hidden">
+                      <div className="w-12 h-12 bg-[#F4E9E7]/50 rounded-md flex items-center justify-center text-xl overflow-hidden shrink-0 border border-[#F4E9E7]">
                         {prod.image && prod.image.startsWith('http') ? <img src={prod.image} className="w-full h-full object-cover" /> : prod.image || "📦"}
                       </div>
                       <div>
                         <p className="text-sm font-bold text-stone-600 line-clamp-1">{prod.name}</p>
-                        <p className="text-xs text-[#DAADB0] font-black">{prod.price} QR</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <p className="text-xs text-[#DAADB0] font-black">{prod.price} QR</p>
+                          {prod.hasColors && prod.colors && prod.colors.length > 0 && (
+                            <span className="text-[10px] bg-[#E0BBE4]/30 text-[#8B5CF6] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                              🎨 {prod.colors.length} {prod.colors.length === 1 ? "color" : "colors"}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button 
                         onClick={() => {
                           setEditingProduct(prod);
+                          setHasColors(!!prod.hasColors || (Array.isArray(prod.colors) && prod.colors.length > 0));
+                          setColorVariants(Array.isArray(prod.colors) ? prod.colors.map((c: any) => ({ name: c.name, image: c.image, colorCode: c.colorCode || "#DAADB0" })) : []);
                           setShowAddProduct(true);
                         }} 
                         className="p-2 text-[#DAADB0] hover:text-[#C0DBB8] hover:bg-[#F4E9E7]/50 rounded-md transition-colors"

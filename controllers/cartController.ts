@@ -26,7 +26,11 @@ export async function removeFromCart(data: any) {
 
   let cartData = user.cartData || {};
 
-  if (cartData[itemId] > 0) cartData[itemId] -= 1;
+  if (cartData[itemId] > 1) {
+    cartData[itemId] -= 1;
+  } else {
+    delete cartData[itemId];
+  }
 
   await userModel.findByIdAndUpdate(userId, { cartData });
 

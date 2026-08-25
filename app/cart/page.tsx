@@ -69,15 +69,27 @@ export default function CartPage() {
     estimatedDeliveryFee = Math.max(20, Math.round(estimated_fee));
   }
 
-  const cartItems = Object.keys(cartProducts).map(id => {
-    const product = products.find(p => p._id === id);
-    return {
-      product,
-      quantity: cartProducts[id]
-    };
-  }).filter(item => item.product && item.quantity > 0);
+  const cartItems = Object.keys(cartProducts).map(key => {
+    const [productId, colorName] = key.split(":::");
+    const product = products.find(p => p._id === productId);
+    if (!product) return null;
 
-  const subtotal = cartItems.reduce((acc, item) => acc + (item.product!.price * item.quantity), 0);
+    const colorVariant = (colorName && product.colors)
+      ? product.colors.find(c => c.name === colorName)
+      : null;
+    const itemImage = colorVariant?.image || product.image;
+
+    return {
+      key,
+      product,
+      color: colorName || null,
+      colorVariant,
+      itemImage,
+      quantity: cartProducts[key]
+    };
+  }).filter((item): item is NonNullable<typeof item> => item !== null && item.quantity > 0);
+
+  const subtotal = cartItems.reduce((acc, item) => acc + (item.product.price * item.quantity), 0);
   const cutuTax = subtotal > 0 ? 10 : 0;
   const total = subtotal + cutuTax;
 
@@ -129,8 +141,12 @@ export default function CartPage() {
 
             <button onClick={async () => {
               try {
-                // Formatting cart items for placeOrderApi
-                const items = cartItems.map(item => ({ product: item.product!._id, quantity: item.quantity }));
+                // Formatting cart items for placeOrderApi with color variants
+                const items = cartItems.map(item => ({
+                  product: item.product._id,
+                  color: item.color || undefined,
+                  quantity: item.quantity
+                }));
                 let finalAddressData: any = { ...addressData, coordinates: userLocation, estimatedDeliveryFee, deliveryMode };
                 if (deliveryMode === 'pickup') {
                   finalAddressData.fullAddress = "Pickup Request";
@@ -141,7 +157,6 @@ export default function CartPage() {
                 if (res.data.success) {
                   showToast("Payment confirmed! Your order is processing 🎀", "success");
                   setOrderComplete(true);
-                  // Optional: if you want to reset context without reload, we could clear cart products here.
                 } else {
                   showToast(res.data.message || "Failed to place order", "error");
                 }
@@ -244,32 +259,43 @@ export default function CartPage() {
                     <tr key={idx} className="border-b border-dashed border-stone-100 hover:bg-[#F4E9E7]/30 transition-colors">
                       <td className="py-4 px-2">
                         <div className="w-16 h-16 bg-white rounded-md border border-[#F4E9E7] overflow-hidden flex items-center justify-center">
-                          <img src={item.product!.image} alt={item.product!.name} className="w-full h-full object-cover" />
+                          <img src={item.itemImage} alt={item.product.name} className="w-full h-full object-cover" />
                         </div>
                       </td>
                       <td className="py-4 px-2">
-                        <Link href={`/products/${item.product!._id}`} className="font-bold text-stone-600 hover:text-[#DAADB0] transition-colors text-sm">
-                          {item.product!.name}
+                        <Link href={`/products/${item.product._id}`} className="font-bold text-stone-600 hover:text-[#DAADB0] transition-colors text-sm block">
+                          {item.product.name}
                         </Link>
+                        {item.color && (
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-stone-200 inline-block shrink-0 shadow-inner"
+                              style={{ backgroundColor: item.colorVariant?.colorCode || "#DAADB0" }}
+                            />
+                            <span className="text-[10px] font-bold text-[#DAADB0] bg-[#DAADB0]/10 px-2 py-0.5 rounded-full">
+                              Color: {item.color}
+                            </span>
+                          </div>
+                        )}
                       </td>
-                      <td className="py-4 px-2 text-center text-sm font-medium text-stone-500">QR {item.product!.price}</td>
+                      <td className="py-4 px-2 text-center text-sm font-medium text-stone-500">QR {item.product.price}</td>
                       <td className="py-4 px-2 text-center">
                         <div className="flex items-center justify-center gap-2">
-                          <button onClick={() => removeFromCart(item.product!._id)} className="w-6 h-6 rounded-md bg-[#F4E9E7] text-[#DAADB0] flex items-center justify-center hover:bg-[#DAADB0] hover:text-white transition-colors">
+                          <button onClick={() => removeFromCart(item.key)} className="w-6 h-6 rounded-md bg-[#F4E9E7] text-[#DAADB0] flex items-center justify-center hover:bg-[#DAADB0] hover:text-white transition-colors cursor-pointer">
                             <Minus size={12} />
                           </button>
                           <span className="text-sm font-bold w-4 text-center">{item.quantity}</span>
-                          <button onClick={() => addToCart(item.product!._id)} className="w-6 h-6 rounded-md bg-[#F4E9E7] text-[#DAADB0] flex items-center justify-center hover:bg-[#C0DBB8] hover:text-white transition-colors">
+                          <button onClick={() => addToCart(item.product._id, item.color || undefined)} className="w-6 h-6 rounded-md bg-[#F4E9E7] text-[#DAADB0] flex items-center justify-center hover:bg-[#C0DBB8] hover:text-white transition-colors cursor-pointer">
                             <Plus size={12} />
                           </button>
                         </div>
                       </td>
-                      <td className="py-4 px-2 text-center text-sm font-black text-[#DAADB0]">QR {item.product!.price * item.quantity}</td>
+                      <td className="py-4 px-2 text-center text-sm font-black text-[#DAADB0]">QR {item.product.price * item.quantity}</td>
                       <td className="py-4 px-2 text-center">
                         <button onClick={() => {
                           const qty = item.quantity;
-                          for(let i=0; i<qty; i++) removeFromCart(item.product!._id);
-                        }} className="text-red-300 hover:text-red-500 transition-colors p-2">
+                          for(let i=0; i<qty; i++) removeFromCart(item.key);
+                        }} className="text-red-300 hover:text-red-500 transition-colors p-2 cursor-pointer">
                           <Trash2 size={16} />
                         </button>
                       </td>

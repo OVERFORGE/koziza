@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useContext, useRef } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import { AppContext } from "@/context/AppContext";
 import { WindowBox } from "@/components/WindowBox";
 import { useParams, useRouter } from "next/navigation";
@@ -13,8 +13,24 @@ export default function ProductDetailPage() {
   const { products, addToCart } = useContext(AppContext)!;
   const router = useRouter();
 
+  const product = products.find(p => p._id === id);
+
+  const productColors = (product?.hasColors && product?.colors) ? product.colors : [];
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [zoomStyle, setZoomStyle] = useState({});
+
+  // Initialize selectedColor and image once product is loaded
+  useEffect(() => {
+    if (product && product.hasColors && product.colors && product.colors.length > 0) {
+      if (!selectedColor) {
+        setSelectedColor(product.colors[0].name);
+        if (product.colors[0].image) {
+          setSelectedImage(product.colors[0].image);
+        }
+      }
+    }
+  }, [product]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
@@ -40,8 +56,6 @@ export default function ProductDetailPage() {
     );
   }
 
-  const product = products.find(p => p._id === id);
-
   if (!product) {
     return (
       <WindowBox title="⚠️ not found">
@@ -55,8 +69,11 @@ export default function ProductDetailPage() {
     );
   }
 
-  const images = (product.images && product.images.length > 0) ? product.images : [product.image];
-  const activeImage = selectedImage || images[0];
+  const colorImages = productColors.map(c => c.image).filter(Boolean);
+  const rawImages = (product.images && product.images.length > 0) ? product.images : (product.image ? [product.image] : []);
+  const allImages = Array.from(new Set([...colorImages, ...rawImages])).filter(Boolean);
+  const images = allImages.length > 0 ? allImages : [product.image || ""];
+  const activeImage = selectedImage || (productColors[0]?.image) || images[0];
 
   return (
     <div className="space-y-6">
@@ -88,15 +105,24 @@ export default function ProductDetailPage() {
             {/* Thumbnails */}
             {images.length > 1 && (
               <div className="flex gap-4 overflow-x-auto pb-2 custom-scrollbar">
-                {images.map((img: string, idx: number) => (
-                  <button
-                    key={idx}
-                    onClick={() => setSelectedImage(img)}
-                    className={`shrink-0 w-20 h-20 rounded-lg border-2 overflow-hidden transition-all relative ${activeImage === img ? 'border-[#DAADB0] shadow-[2px_2px_0px_#DAADB0]' : 'border-[#F4E9E7] opacity-60 hover:opacity-100 hover:border-[#C0DBB8]'}`}
-                  >
-                    <Image src={img} alt={`Thumbnail ${idx}`} fill sizes="80px" className="object-cover" unoptimized />
-                  </button>
-                ))}
+                {images.map((img: string, idx: number) => {
+                  const isMatchingActive = activeImage === img;
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setSelectedImage(img);
+                        const matchedVariant = productColors.find(c => c.image === img);
+                        if (matchedVariant) {
+                          setSelectedColor(matchedVariant.name);
+                        }
+                      }}
+                      className={`shrink-0 w-20 h-20 rounded-lg border-2 overflow-hidden transition-all relative ${isMatchingActive ? 'border-[#DAADB0] shadow-[2px_2px_0px_#DAADB0]' : 'border-[#F4E9E7] opacity-60 hover:opacity-100 hover:border-[#C0DBB8]'}`}
+                    >
+                      <Image src={img} alt={`Thumbnail ${idx}`} fill sizes="80px" className="object-cover" unoptimized />
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -114,15 +140,62 @@ export default function ProductDetailPage() {
                 QR {product.price}
               </p>
 
+              {/* Color Variants Picker */}
+              {product.hasColors && productColors.length > 0 && (
+                <div className="mb-6 bg-[#F4E9E7]/30 p-4 rounded-xl border border-dashed border-[#DAADB0]">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-stone-600 flex items-center gap-1.5">
+                      <span>Color:</span>
+                      <span className="text-[#DAADB0] font-black">{selectedColor || productColors[0].name}</span>
+                    </span>
+                    <span className="text-[10px] text-stone-400 font-bold uppercase tracking-wider">
+                      {productColors.length} {productColors.length === 1 ? "Option" : "Options"}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2.5">
+                    {productColors.map((c, idx) => {
+                      const isSelected = (selectedColor || productColors[0].name) === c.name;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setSelectedColor(c.name);
+                            if (c.image) setSelectedImage(c.image);
+                          }}
+                          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border-2 cursor-pointer ${
+                            isSelected
+                              ? "border-[#DAADB0] bg-white text-[#DAADB0] shadow-[2px_2px_0px_#DAADB0] scale-105"
+                              : "border-[#F4E9E7] bg-white/80 text-stone-600 hover:border-[#DAADB0]/50"
+                          }`}
+                        >
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-stone-200 shrink-0 shadow-inner"
+                            style={{ backgroundColor: c.colorCode || "#DAADB0" }}
+                          />
+                          <span>{c.name}</span>
+                          {isSelected && <span className="text-[10px]">✨</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="prose prose-sm text-stone-500 mb-8 bg-[#F4E9E7]/30 p-4 rounded-xl border border-dashed border-[#F4E9E7]">
                 <p className="whitespace-pre-wrap">{product.description || "A beautiful handmade item perfect for your collection. Made with love and care!"}</p>
               </div>
 
-
             </div>
 
             <button
-              onClick={() => addToCart(product._id)}
+              onClick={() => {
+                const chosenColor = (product.hasColors && productColors.length > 0)
+                  ? (selectedColor || productColors[0].name)
+                  : undefined;
+                addToCart(product._id, chosenColor);
+              }}
               className="w-full bg-[#DAADB0] text-white py-4 rounded-xl font-black text-lg flex items-center justify-center gap-2 shadow-[4px_4px_0px_#C0DBB8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#C0DBB8] active:translate-y-[4px] active:shadow-none transition-all cursor-pointer"
             >
               Add to Cart <Plus size={20} />
